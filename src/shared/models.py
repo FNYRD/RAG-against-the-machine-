@@ -111,6 +111,15 @@ class KeywordsHashInput(BaseModel):
     keywords: FrozenSet[str]
 
 
+class FindPathsInput(BaseModel):
+    """Input of find_paths: the folder with the corpus to index."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
+
+    raw_dir: str
+
+
 class UnansweredQuestion(BaseModel):
     """Question without sources nor answer."""
 

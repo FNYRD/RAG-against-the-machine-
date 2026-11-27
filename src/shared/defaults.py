@@ -4,6 +4,8 @@ only by the cli and the api server.
 
 MAX_CHUNK_SIZE: int = 2000
 
+INDEXED_EXTENSIONS: tuple[str, ...] = (".py", ".md", ".txt")
+
 METHODS: tuple[str, ...] = ("lexical", "semantic", "hybrid")
 DEFAULT_METHOD: str = "lexical"
 
