@@ -1,5 +1,6 @@
 project.db
 core_projects_files/
 tempCodeRunnerFile.py
-
+__pycache__
+data/
 demos/

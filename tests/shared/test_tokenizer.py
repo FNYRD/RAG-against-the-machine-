@@ -422,7 +422,7 @@ def test_find_keywords_on_a_corpus_of_maximum_size_chunks() -> None:
 
 
 def test_find_keywords_output_keeps_words_whole_in_tokenize() -> None:
-    """acceptance MUST 4.6 and 4.7: the flow of block 4 bm25 data miner."""
+    """acceptance MUST 4.6 and 4.7: the flow of block 5 bm25 data miner."""
     texts = (["vLLM serves PagedAttention"] * 100
              + ["pip install vllm pagedattention"])
     keywords = keywords_of(texts)

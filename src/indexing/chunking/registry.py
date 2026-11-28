@@ -1,5 +1,5 @@
 """Registry of chunkers keyed by extension."""
 
 
-class ChunkerRegistry:
+class ChunkerMachine:
     """Receives a file extension, delivers the chunker of that type."""
