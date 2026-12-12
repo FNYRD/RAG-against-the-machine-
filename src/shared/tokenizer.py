@@ -2,21 +2,13 @@
 (pending 44).
 """
 
-import re
 from collections import Counter
 from string import digits
 from typing import FrozenSet, Iterator, List, Set
 
+from src.shared.defaults import (ALWAYS_WHOLE_WORDS, MIN_SPLITS,
+                                 STOP_WORDS, WORD_PATTERN)
 from src.shared.models import FindKeywordsInput, TokenizeInput
-
-_WORD: re.Pattern[str] = re.compile(r"[^\W_]+")
-
-_ALWAYS_WHOLE: FrozenSet[str] = frozenset({"qwen", "minilm", "loras"})
-_MIN_SPLITS: int = 100
-_STOP_WORDS: FrozenSet[str] = frozenset(
-    "a an and are as at be but by for if in into is it no not of on or such "
-    "that the their then there these they this to was will with".split()
-)
 
 
 def find_keywords(data: FindKeywordsInput) -> FrozenSet[str]:
@@ -26,22 +18,22 @@ def find_keywords(data: FindKeywordsInput) -> FrozenSet[str]:
         data: The texts of the knowledge base.
 
     Returns:
-        The words of _ALWAYS_WHOLE, plus each word that the tokenizer would
-        split at least _MIN_SPLITS times and that also appears written whole
-        in lowercase. All of them in lowercase.
+        The words of ALWAYS_WHOLE_WORDS, plus each word that the tokenizer
+        would split at least MIN_SPLITS times and that also appears written
+        whole in lowercase. All of them in lowercase.
     """
     counts: Counter[str] = Counter()
     for text in data.texts:
-        counts.update(_WORD.findall(text))
+        counts.update(WORD_PATTERN.findall(text))
     lowercase: Set[str] = {word for word in counts if word.islower()}
     splits: Counter[str] = Counter()
     for word, times in counts.items():
         if word.lower() in lowercase and len(_split_camel_case(word)) > 1:
             splits[word.lower()] += times
     found: Set[str] = {
-        word for word, times in splits.items() if times >= _MIN_SPLITS
+        word for word, times in splits.items() if times >= MIN_SPLITS
     }
-    return _ALWAYS_WHOLE | found
+    return ALWAYS_WHOLE_WORDS | found
 
 
 def tokenize(data: TokenizeInput) -> List[str]:
@@ -53,14 +45,14 @@ def tokenize(data: TokenizeInput) -> List[str]:
 
     Returns:
         The tokens in their order in the text, repetitions included and the
-        words of _STOP_WORDS left out.
+        words of STOP_WORDS left out.
     """
     tokens: Iterator[str] = (
         part.lower()
-        for word in _WORD.findall(data.text)
+        for word in WORD_PATTERN.findall(data.text)
         for part in _join_keywords(_split_camel_case(word), data.keywords)
     )
-    return [token for token in tokens if token not in _STOP_WORDS]
+    return [token for token in tokens if token not in STOP_WORDS]
 
 
 def _join_keywords(parts: List[str], keywords: FrozenSet[str]) -> List[str]:
@@ -94,11 +86,11 @@ def _is_whole(word: str, keywords: FrozenSet[str]) -> bool:
         keywords: Lowercase words that stay whole.
 
     Returns:
-        True for a keyword, and for a word of _ALWAYS_WHOLE followed by a
+        True for a keyword, and for a word of ALWAYS_WHOLE_WORDS followed by a
         number (Qwen3).
     """
     lower: str = word.lower()
-    return lower in keywords or lower.rstrip(digits) in _ALWAYS_WHOLE
+    return lower in keywords or lower.rstrip(digits) in ALWAYS_WHOLE_WORDS
 
 
 def _split_camel_case(word: str) -> List[str]:

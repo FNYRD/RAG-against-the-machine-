@@ -1,0 +1,137 @@
+# cache
+## Probado
+### test_cache.py
+- test_creating_cache_asks_nothing_of_the_store (outputs: Cache): crear Cache no consulta la versión activa al StoreKeeper.
+- test_creating_cache_writes_nothing (outputs: Cache): crear Cache no crea nada en disco.
+- test_creating_cache_sends_no_event (outputs: Cache): crear Cache no envía ningún evento al log.
+- test_get_asks_store_about_the_given_processed_folder (definición, processes): get pregunta la versión activa de la carpeta processed recibida.
+- test_get_search_returns_sources_stored (acceptance MUST 2): una búsqueda guardada vuelve igual a la guardada.
+- test_get_search_returns_minimal_source_items (acceptance MUST 2): cada elemento devuelto en un acierto es un MinimalSource.
+- test_get_search_returns_get_search_output (outputs: Cache.get_search): un acierto devuelve un GetSearchOutput.
+- test_get_search_miss_returns_output_with_none (outputs: Cache.get_search): sin entrada devuelve GetSearchOutput con sources None.
+- test_get_answer_miss_returns_output_with_none (outputs: Cache.get_answer): sin entrada devuelve GetAnswerOutput con answer None.
+- test_get_search_returns_empty_list_stored_not_none (acceptance MUST 2): una lista vacía guardada vuelve como [] y no como None.
+- test_get_answer_returns_text_stored (acceptance MUST 2): una respuesta con código, saltos de línea y unicode vuelve igual.
+- test_get_answer_returns_empty_text_stored_not_none (acceptance MUST 2): una respuesta vacía guardada vuelve como "" y no como None.
+- test_put_search_returns_stored_true (outputs: Cache.put_search): un guardado correcto devuelve PutSearchOutput con stored True.
+- test_put_answer_returns_stored_true (outputs: Cache.put_answer): un guardado correcto devuelve PutAnswerOutput con stored True.
+- test_hundred_sources_of_2000_characters_come_back_equal (acceptance MUST 2, prohibitions 2): k = 100 fuentes de 2000 caracteres vuelven iguales.
+- test_hundred_dataset_questions_are_all_served (acceptance MUST 2): 100 preguntas de un dataset guardadas se sirven todas.
+- test_query_with_lone_surrogate_is_stored_and_served (descriptions 3): una consulta con un surrogate suelto se guarda y se sirve sin fallar.
+- test_query_with_newlines_and_quotes_is_served (descriptions 3): una consulta multilínea con comillas se guarda y se sirve.
+- test_search_hit_sends_exactly_one_info_event (acceptance MUST 2): un acierto de búsqueda envía exactamente un evento info.
+- test_search_hit_info_names_the_version (definición, delivers): el evento info es "served from cache: v1_2000".
+- test_search_hit_sends_no_warning (acceptance MUST 2): un acierto no envía ningún warning.
+- test_answer_hit_sends_exactly_one_info_event (acceptance MUST 2): un acierto de respuesta envía exactamente un evento info.
+- test_three_hits_send_three_info_events (acceptance MUST 2): tres aciertos seguidos envían tres eventos info.
+- test_miss_sends_no_event (outputs: Cache.get_search): un fallo simple de búsqueda y de respuesta no envía eventos.
+- test_successful_puts_send_no_event (outputs: Cache.put_search): los guardados correctos no envían eventos.
+- test_hit_is_served_when_log_file_cannot_be_written (acceptance MUST NOT 2): si RunLog.record devuelve False el acierto se sirve igual.
+- test_get_search_with_other_k_gives_none (acceptance MUST 1): con otro k (5/10, 5/50, 50/5, 1/10, 10/1) devuelve None.
+- test_get_search_with_other_method_gives_none (acceptance MUST 1): con otro método devuelve None.
+- test_get_search_with_other_query_text_gives_none (acceptance MUST 1): con la consulta en otras mayúsculas devuelve None.
+- test_get_answer_with_other_model_gives_none (acceptance MUST 1, constraints 8): con otro modelo devuelve None.
+- test_get_answer_with_other_parameters_gives_none (acceptance MUST 1): con thinking=on en vez de thinking=off devuelve None.
+- test_get_answer_with_other_k_gives_none (acceptance MUST 1): una respuesta guardada con k=5 da None para k=10.
+- test_get_answer_with_other_method_gives_none (acceptance MUST 1): una respuesta con lexical da None para hybrid.
+- test_answers_of_two_models_are_kept_apart (acceptance MUST 1, constraints 8): las respuestas de dos modelos no se pisan.
+- test_answer_entry_is_not_served_as_search (acceptance MUST 1): la respuesta guardada de una llamada no se sirve como su búsqueda.
+- test_answer_entry_gives_no_warning_on_search_miss (outputs: Cache.get_search): esa búsqueda es un fallo simple sin eventos.
+- test_search_entry_is_not_served_as_answer (acceptance MUST 1): la búsqueda guardada no se sirve como respuesta.
+- test_get_search_after_reindex_gives_none (acceptance MUST NOT 1): tras pasar a v2_2000 no se sirve la búsqueda de v1_2000.
+- test_get_answer_after_reindex_gives_none (acceptance MUST NOT 1): tras pasar a v2_2000 no se sirve la respuesta de v1_2000.
+- test_get_search_of_other_chunk_size_gives_none (acceptance MUST NOT 1): v1_500 no sirve entradas de v1_2000.
+- test_get_search_of_longer_generation_name_gives_none (acceptance MUST NOT 1): v12_2000 no sirve entradas de v1_2000.
+- test_get_search_of_entry_written_in_old_folder_gives_none (acceptance MUST NOT 1): una entrada válida en cache/v1_2000 no se sirve con v2_2000 activa.
+- test_reactivated_version_without_put_is_served_again (outputs: Cache.put_search): sin put intermedio, volver a v1_2000 sirve su entrada.
+- test_reactivated_version_after_put_elsewhere_gives_none (acceptance MUST 5): tras un put en v1_500, volver a v1_2000 da None.
+- test_get_with_no_active_version_gives_none (outputs: Cache.get_search): sin versión activa devuelve None.
+- test_get_with_no_active_version_sends_no_event (outputs: Cache.get_search): sin ACTIVE no se envían eventos.
+- test_get_with_non_version_pointer_gives_none (outputs: Cache.get_search): un puntero que no es versión (v_writing, "", v1, ACTIVE.tmp) da None.
+- test_get_with_unreadable_pointer_gives_none (outputs: Cache.get_search): un ACTIVE ilegible da None.
+- test_get_with_unreadable_pointer_sends_one_warning (outputs: Cache.get_answer): un ACTIVE ilegible envía un warning.
+- test_put_with_no_active_version_stores_nothing (outputs: Cache.put_search): sin versión activa devuelve stored False.
+- test_put_with_no_active_version_creates_no_cache_folder (acceptance MUST NOT 3): sin versión activa no se crea la carpeta cache.
+- test_put_with_non_version_pointer_stores_nothing (outputs: Cache.put_search): un puntero que no es versión no guarda nada.
+- test_put_with_non_version_pointer_keeps_cache_folders (outputs, ANSWER 4): con v_writing en ACTIVE no se borra ninguna carpeta de cache.
+- test_put_with_non_version_pointer_sends_no_warning (outputs, ANSWER 4): con un puntero que no es versión no hay warnings.
+- test_put_with_unreadable_pointer_stores_nothing (acceptance MUST NOT 2): con ACTIVE ilegible devuelve stored False sin lanzar.
+- test_put_with_unreadable_pointer_keeps_cache_folders (acceptance MUST 5): con ACTIVE ilegible se conservan las entradas existentes.
+- test_put_with_unreadable_pointer_sends_one_warning (outputs, ANSWER 4): con ACTIVE ilegible put envía un warning.
+- test_search_entry_name_is_hash_of_method_query_k (outputs: Cache): la entrada de búsqueda se llama sha256(method+query+"k"+k).json.
+- test_answer_entry_name_is_hash_of_model_parameters_search (outputs: Cache): la entrada de respuesta se llama sha256(model+parameters+hash de búsqueda).json.
+- test_search_entry_holds_list_of_minimal_sources (outputs: Cache): la entrada de búsqueda es la lista de MinimalSource en JSON.
+- test_answer_entry_holds_answer_field (outputs: Cache): la entrada de respuesta es {"answer": texto}.
+- test_entry_written_by_hand_is_served (outputs: Cache.get_search): una entrada escrita a mano con el formato dado se sirve.
+- test_corrupt_search_entry_gives_none (acceptance MUST 3): una entrada de búsqueda corrupta o de forma incorrecta da None.
+- test_corrupt_search_entry_sends_exactly_one_warning (acceptance MUST 3): esa entrada envía exactamente un warning y ningún info.
+- test_corrupt_answer_entry_gives_none (acceptance MUST 3): una entrada de respuesta corrupta o de forma incorrecta da None.
+- test_corrupt_answer_entry_sends_exactly_one_warning (acceptance MUST 3): esa entrada envía exactamente un warning y ningún info.
+- test_corrupt_entry_warning_has_a_message (constraints 16): el warning de una entrada corrupta tiene un mensaje no vacío.
+- test_unreadable_entry_gives_none (acceptance MUST 3): una entrada sin permiso de lectura da None.
+- test_unreadable_entry_sends_exactly_one_warning (acceptance MUST 3): una entrada sin permiso de lectura envía exactamente un warning.
+- test_corrupt_entry_is_computed_again_and_served (definición, caso 1): tras una entrada corrupta, el nuevo put se guarda y se sirve.
+- test_each_read_of_corrupt_entry_sends_its_warning (acceptance MUST 3): dos lecturas de una entrada corrupta envían dos warnings.
+- test_put_leaves_no_temporary_file (acceptance MUST 4): tras un put no queda ningún .json.tmp.
+- test_leftover_temporary_file_is_not_served (acceptance MUST 4): un .json.tmp dejado por kill -9 no se sirve.
+- test_put_over_leftover_temporary_file_stores (acceptance MUST 4): un .json.tmp a medias no impide un nuevo put.
+- test_failed_replace_returns_stored_false (acceptance MUST 4): un fallo de disco en os.replace da stored False sin lanzar.
+- test_failed_replace_leaves_no_final_file (acceptance MUST 4): ese fallo no deja archivo con el nombre final.
+- test_failed_replace_sends_exactly_one_warning (acceptance MUST 4): ese fallo envía exactamente un warning.
+- test_failed_overwrite_keeps_previous_entry (acceptance MUST 4): un fallo al sobrescribir conserva la entrada anterior legible.
+- test_get_after_failed_put_is_a_plain_miss (definición, caso 2): tras un put fallido, get es un fallo simple.
+- test_keyboard_interrupt_is_raised_again (outputs: Cache.put_search): un Ctrl+C durante el guardado se vuelve a lanzar.
+- test_keyboard_interrupt_leaves_no_file_in_version_folder (outputs: Cache.put_answer): tras Ctrl+C no queda ni temporal ni entrada final.
+- test_put_after_keyboard_interrupt_still_stores (outputs: Cache.put_search): tras Ctrl+C el lock queda libre y el siguiente put guarda.
+- test_unwritable_processed_folder_returns_stored_false (acceptance MUST 4, caso 2): con la carpeta processed sin escritura devuelve stored False.
+- test_unwritable_processed_folder_sends_one_warning (acceptance MUST 4): con la carpeta processed sin escritura envía exactamente un warning.
+- test_unwritable_version_folder_returns_stored_false (acceptance MUST 4, caso 2): con cache/<version> de solo lectura devuelve stored False.
+- test_unwritable_version_folder_keeps_serving_old_entries (acceptance MUST NOT 2): tras ese fallo las entradas previas se siguen sirviendo.
+- test_stale_put_search_is_not_stored (acceptance MUST 4): una búsqueda de una versión que ya no es activa no se guarda.
+- test_stale_put_answer_is_not_stored (acceptance MUST 4): una respuesta de una versión que ya no es activa no se guarda.
+- test_stale_put_creates_no_folder_for_old_version (acceptance MUST 4, constraints 13): ese put no crea la carpeta de la versión vieja.
+- test_stale_put_is_not_served_after_switching_back (acceptance MUST 4): el put rechazado no deja nada que servir al volver a esa versión.
+- test_put_removes_cache_folders_of_other_versions (acceptance MUST 5, constraints 13): tras un put solo queda la carpeta de v12_2000.
+- test_put_answer_removes_cache_folders_of_other_versions (acceptance MUST 5): put_answer también borra las carpetas de otras versiones.
+- test_put_keeps_entries_of_active_version (acceptance MUST 5): un put conserva las entradas previas de la versión activa.
+- test_stale_put_removes_old_version_folder (outputs: Cache.put_search): un put de versión vieja también limpia la carpeta vieja.
+- test_failed_put_still_removes_old_version_folder (acceptance MUST 5): un put con escritura fallida también limpia las versiones viejas.
+- test_failed_cleanup_still_stores_entry (acceptance MUST NOT 2): si una carpeta vieja no se puede borrar, put devuelve stored True.
+- test_failed_cleanup_entry_is_served (acceptance MUST NOT 2): en ese caso la nueva entrada se sirve.
+- test_failed_cleanup_sends_no_warning (outputs, ANSWER 5): una limpieza fallida no envía warnings.
+- test_put_with_ds_store_in_cache_folder_still_stores (acceptance MUST NOT 2): un cache/.DS_Store no impide guardar ni servir.
+- test_put_and_get_touch_nothing_outside_cache_folder (acceptance MUST NOT 3): los archivos fuera de la carpeta cache quedan idénticos.
+- test_cleanup_keeps_store_version_folder (acceptance MUST NOT 3): borrar cache/v1_2000 conserva la carpeta v1_2000 del store.
+- test_get_on_missing_processed_folder_creates_nothing (acceptance MUST NOT 3): get sobre una carpeta processed inexistente no la crea.
+- test_put_on_missing_processed_folder_creates_nothing (acceptance MUST NOT 3): put sobre una carpeta processed inexistente no la crea.
+- test_entries_go_under_the_given_processed_folder (prohibitions 3): con una carpeta no por defecto no se crea nada en data/processed.
+- test_relative_default_processed_folder_is_used (prohibitions 3): la ruta relativa data/processed guarda la entrada en ese sitio.
+- test_cache_never_calls_store_writers (acceptance MUST NOT 4): la cache nunca llama a load_version, save_version ni add_vectors.
+- test_active_pointer_is_unchanged_by_the_cache (acceptance MUST NOT 4): ACTIVE conserva sus bytes y no aparece ACTIVE.tmp.
+- test_real_store_keeper_serves_active_version (acceptance MUST 1): con el StoreKeeper real y ACTIVE v1_2000 se sirve lo guardado.
+- test_real_store_keeper_pointer_with_newline_uses_clean_name (outputs, ANSWER 3): ACTIVE con salto de línea guarda en cache/v1_2000.
+- test_real_store_keeper_reindex_gives_none (acceptance MUST NOT 1): con el StoreKeeper real, mover ACTIVE a v2_2000 da None.
+- test_real_store_keeper_unreadable_pointer_gives_none_and_warning (outputs: Cache.get_search): un ACTIVE real ilegible da None y un warning.
+- test_concurrent_puts_of_same_entry_all_store (outputs: Cache.put_search): 8 puts simultáneos de la misma entrada devuelven stored True sin warnings.
+- test_concurrent_puts_of_same_entry_leave_one_valid_entry (outputs: Cache.put_search): esos puts dejan una sola entrada y ningún .tmp.
+- test_concurrent_puts_of_distinct_questions_are_all_served (outputs: Cache.put_search): 8 puts simultáneos de preguntas distintas se sirven todos.
+- test_corrupt_read_leaves_no_open_file (constraints 16): leer una entrada corrupta no deja archivos abiertos.
+- test_put_and_hit_leave_no_open_file (constraints 16): guardar y servir una respuesta no deja archivos abiertos.
+
+### test_cache_models.py
+- test_put_search_input_rejects_missing_key_field (acceptance MUST NOT 5): PutSearchInput sin method, query o k lanza ValidationError.
+- test_put_answer_input_rejects_missing_key_field (acceptance MUST NOT 5): PutAnswerInput sin method, query o k lanza ValidationError.
+- test_put_search_input_rejects_none_key_field (acceptance MUST NOT 5): PutSearchInput con method, query o k en None lanza ValidationError.
+- test_put_answer_input_rejects_none_key_field (acceptance MUST NOT 5): PutAnswerInput con method, query o k en None lanza ValidationError.
+- test_get_inputs_reject_missing_key_field (outputs: models): GetSearchInput y GetAnswerInput sin method, query o k lanzan ValidationError.
+- test_every_input_rejects_missing_processed_dir (outputs: models): los cuatro modelos de entrada sin processed_dir lanzan ValidationError.
+- test_get_answer_input_rejects_missing_model_field (outputs: models): GetAnswerInput sin model o parameters lanza ValidationError.
+- test_put_answer_input_rejects_missing_stored_field (outputs: models): PutAnswerInput sin version o answer lanza ValidationError.
+- test_put_search_input_rejects_missing_stored_field (outputs: models): PutSearchInput sin version o sources lanza ValidationError.
+- test_get_search_input_rejects_k_not_int (outputs: models): k como "5", 5.0 o True lanza ValidationError.
+- test_get_search_input_rejects_query_parsed_as_int (outputs: models): una consulta convertida en int por Fire lanza ValidationError.
+- test_get_search_input_rejects_path_processed_dir (outputs: models): processed_dir como Path lanza ValidationError.
+- test_put_search_input_rejects_tuple_of_sources (outputs: models): sources como tupla lanza ValidationError.
+- test_put_search_input_rejects_none_version (outputs: models): version None lanza ValidationError.
+- test_put_answer_input_rejects_none_answer (outputs: models): answer None lanza ValidationError.
+- test_get_answer_input_rejects_parameters_not_str (outputs: models): parameters como dict lanza ValidationError.

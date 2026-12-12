@@ -1,0 +1,56 @@
+# bm25 data miner
+
+## Probado
+
+### test_bm25_data_miner.py
+- test_input_rejects_empty_chunk_list (acceptance MUST 1; outputs: Bm25DataMinerInput): una lista de chunks vacía lanza ValidationError.
+- test_input_rejects_tuple_of_chunks (acceptance MUST 1; outputs: Bm25DataMinerInput; constraints 5): una tupla de chunks lanza ValidationError sin convertirse en lista.
+- test_input_rejects_single_chunk_id_string (acceptance MUST 1; outputs: Bm25DataMinerInput): un str con un id de chunk lanza ValidationError.
+- test_input_rejects_none (acceptance MUST 1; outputs: Bm25DataMinerInput): chunks None lanza ValidationError.
+- test_input_rejects_list_holding_minimal_source (acceptance MUST 1; outputs: Bm25DataMinerInput): una lista con un MinimalSource en lugar de un chunk lanza ValidationError.
+- test_input_rejects_chunking_dict_by_path (acceptance MUST 1; definition): el dict de chunking por ruta sin aplanar lanza ValidationError.
+- test_input_rejects_nested_lists_per_file (acceptance MUST 1; definition): una lista de listas por archivo lanza ValidationError.
+- test_input_accepts_dict_with_chunk_fields (outputs: Bm25DataMinerInput): un dict con los campos de Chunk se acepta y queda como un Chunk igual al original.
+- test_input_ignores_unknown_file_hashes_field (outputs: Bm25DataMinerInput; definition): un campo file_hashes desconocido se ignora y no queda en el modelo.
+- test_get_stats_rejects_plain_list_with_attribute_error (outputs: Bm25DataMiner.get_stats): pasar la lista de chunks sin el modelo lanza AttributeError.
+- test_get_stats_lets_memory_error_go_up_unchanged (outputs: Bm25DataMiner.get_stats): un MemoryError de tokenize sube sin cambios, la misma instancia.
+- test_output_is_named_tuple_with_exact_fields (acceptance MUST 5; outputs: Bm25DataMinerOutput): la salida es un Bm25DataMinerOutput con exactamente tf, idf, lengths, avgdl y keywords, sin df ni n.
+- test_output_values_have_declared_types (outputs: Bm25DataMinerOutput; constraints 2): cada campo y cada valor interno tiene el tipo declarado (conteos int, idf y avgdl float, keywords frozenset de str).
+- test_stats_of_mixed_corpus_match_independent_computation (acceptance MUST 2-5; descriptions 1): en un corpus real de chunks .py, .md y .txt, tf, idf, lengths, avgdl y keywords coinciden con el cálculo independiente.
+- test_keywords_equal_find_keywords_of_header_and_text (acceptance MUST 2; outputs: Bm25DataMinerOutput): keywords es igual a find_keywords con un texto por chunk (header, salto de línea y texto) e incluye qwen, minilm y loras.
+- test_split_word_counted_across_chunks_stays_whole (acceptance MUST 2; outputs del bloque 1: find_keywords): 50 "vLLM" en cada uno de dos chunks llegan al umbral de 100 y "vllm" queda entera en tf.
+- test_split_word_in_header_counts_for_keywords (acceptance MUST 2): la aparición de "vLLM" en el header suma al umbral de keywords y cuenta en el tf del chunk.
+- test_split_word_just_below_threshold_is_not_counted_twice (acceptance MUST 2): con 99 apariciones "vllm" no es keyword y "vLLM" se cuenta partida 99 veces, sin contarse doble.
+- test_py_header_drops_belongs_to_class_and_function_labels (acceptance MUST 2): el header .py pierde "belongs to: ", "class " y "function " y sus tokens coinciden con el header limpiado a mano.
+- test_md_header_drops_label_on_every_line (acceptance MUST 2): el header .md de varias líneas pierde "belongs to: " en cada línea.
+- test_md_title_keeps_function_word (acceptance MUST 2): el título "## Function calling" conserva "function".
+- test_md_title_keeps_capitalized_operator_word (acceptance MUST 2): "Greater" capitalizado en un título .md no se quita como operador CMake.
+- test_cmake_header_drops_uppercase_operators (acceptance MUST 2): el header de CMakeLists.txt pierde STREQUAL, VERSION_GREATER_EQUAL y AND sin dejar restos como "equal" o "greater".
+- test_cmake_operator_inside_a_longer_word_is_kept (acceptance MUST 2): un operador dentro de una palabra más larga ("NOTFOUND") se conserva y los operadores sueltos se quitan.
+- test_txt_header_drops_description_label (acceptance MUST 2): el header .txt pierde "description: " al inicio de línea.
+- test_text_keeps_label_and_operator_words (acceptance MUST 2): el texto del chunk conserva class, description, function, STREQUAL y DEFINED.
+- test_empty_header_adds_no_tokens (acceptance MUST 2; outputs del bloque 1: Chunk): un header vacío no añade tokens y el resultado coincide con el cálculo independiente.
+- test_lengths_has_exactly_one_key_per_chunk_id (acceptance MUST 3): lengths tiene exactamente una clave por id de chunk.
+- test_chunk_without_tokens_has_length_zero_and_no_tf_entry (acceptance MUST 3): un chunk sin tokens ("---") tiene longitud 0 y no aparece en tf.
+- test_tf_counts_of_each_chunk_add_up_to_its_length (acceptance MUST 3): los conteos de tf de cada chunk suman su longitud.
+- test_tf_holds_no_zero_counts_and_no_empty_words (acceptance MUST 3): tf no tiene conteos menores que 1, palabras vacías ni entradas vacías.
+- test_idf_has_same_keys_as_tf (acceptance MUST 4): idf tiene las mismas claves que tf.
+- test_idf_follows_formula_from_tf_and_chunk_count (acceptance MUST 4): cada idf es ln(1 + (N - df + 0.5) / (df + 0.5)) con tolerancia 1e-9.
+- test_idf_of_word_in_every_chunk_stays_positive (acceptance MUST 4): una palabra presente en los 40 chunks (df = N) tiene idf positivo y exacto, y todos los idf son mayores que 0.
+- test_single_chunk_corpus (acceptance MUST 4 y 5): con un solo chunk cada idf es ln(4/3) y avgdl es su longitud.
+- test_avgdl_counts_chunks_without_tokens (acceptance MUST 5): avgdl divide la suma de longitudes entre todos los chunks, incluidos los de longitud 0.
+- test_corpus_without_any_token_gives_empty_tf_and_zero_avgdl (acceptance MUST 3, 4 y 5): si ningún chunk tiene tokens, tf e idf quedan vacíos, lengths en 0 y avgdl es 0.0 float.
+- test_reads_and_writes_no_file (acceptance MUST NOT 1; prohibitions 3): get_stats no abre ningún archivo ni crea nada en el directorio de trabajo.
+- test_writes_nothing_to_stdout_or_stderr (acceptance MUST NOT 1): get_stats no escribe nada en stdout ni en stderr.
+- test_emits_no_log_record (acceptance MUST NOT 1): get_stats no emite ningún registro de log.
+- test_chunks_are_unchanged_after_call (acceptance MUST NOT 2): después de la llamada cada chunk es igual a su copia tomada antes.
+- test_repeated_calls_give_equal_output (acceptance MUST 2-5): dos llamadas con la misma entrada y la misma instancia dan la misma salida.
+- test_previous_call_leaves_no_keywords_or_counts_behind (acceptance MUST 2 y 3): una llamada anterior no deja keywords ni conteos en la siguiente, que es igual a la de una instancia nueva.
+- test_chunk_order_does_not_change_stats (acceptance MUST 2-5): invertir el orden de los chunks no cambia tf, idf, lengths, avgdl ni keywords.
+- test_maximum_size_chunks_at_volume (prohibitions 2; acceptance MUST 3-5): 300 chunks de 2000 caracteres dan las mismas estadísticas que el cálculo independiente.
+- test_one_character_chunk_next_to_maximum_chunk (prohibitions 2; outputs del bloque 1: Chunk): un chunk de 1 carácter junto a uno de 2000 da las estadísticas esperadas.
+- test_unicode_crlf_and_tabs_do_not_fail (prohibitions 5; descriptions 3): texto con Unicode, emoji, CRLF y tabuladores no falla y da las estadísticas esperadas.
+- test_header_labels_is_compiled_and_finds_every_label (outputs: HEADER_LABELS): HEADER_LABELS es una expresión regular compilada que encuentra cada etiqueta donde aplica.
+- test_header_labels_ignores_titles_without_labels (outputs: HEADER_LABELS): HEADER_LABELS no encuentra nada en títulos sin etiqueta como "## Function calling".
+- test_cmake_operators_match_each_operator_as_whole_word (outputs: CMAKE_OPERATORS): CMAKE_OPERATORS es compilada y encuentra cada uno de los 20 operadores como palabra entera.
+- test_cmake_operators_skip_lowercase_and_longer_words (outputs: CMAKE_OPERATORS): CMAKE_OPERATORS no encuentra operadores en minúsculas ni dentro de palabras más largas.

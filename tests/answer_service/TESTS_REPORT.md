@@ -1,0 +1,116 @@
+# answer service
+## Probado
+### test_answer.py
+- test_answer_input_rejects_k_zero (aceptación DEBE 1): k = 0 lanza 'k must be >= 1 for answer'.
+- test_answer_input_rejects_negative_k (aceptación DEBE 1, salidas AnswerInput): k = -1 lanza 'k must be >= 0'.
+- test_answer_input_accepts_k_one (aceptación DEBE 1, borde): k = 1, el mínimo, se acepta.
+- test_answer_input_rejects_blank_query (aceptación DEBE 1): una consulta vacía o de solo espacios lanza 'query must not be empty'.
+- test_answer_input_rejects_unknown_method (aceptación DEBE 1): un método fuera de lexical, semantic o hybrid lanza 'method must be lexical, semantic or hybrid'.
+- test_answer_input_rejects_k_of_wrong_type (salidas AnswerInput, estricto): k como str, bool, float o None se rechaza sin convertir.
+- test_answer_input_rejects_query_of_wrong_type (salidas AnswerInput, estricto): una consulta None, int o bytes se rechaza.
+- test_answer_input_rejects_path_processed_dir (salidas AnswerInput, estricto): una carpeta procesada como Path se rechaza.
+- test_answer_input_requires_processed_dir (definición): sin carpeta procesada la entrada se rechaza, no hay valor por defecto.
+- test_creating_service_loads_no_model (salidas AnswerService): crear el servicio no carga el modelo.
+- test_answer_returns_minimal_answer (salidas answer, restricciones 12): answer devuelve un MinimalAnswer.
+- test_answer_question_id_is_a_new_uuid_on_each_call (aceptación DEBE 1): cada llamada da un uuid nuevo y distinto, también con acierto de caché.
+- test_answer_echoes_query_as_question (aceptación DEBE 1): el MinimalAnswer lleva la consulta como question.
+- test_answer_text_is_the_model_reply (descripciones 1, salidas answer): la respuesta es el texto generado por el modelo.
+- test_retrieved_sources_follow_ranking_order (aceptación DEBE 1): las fuentes legibles vuelven en el orden del ranking.
+- test_prompt_instructions_are_answer_instructions (aceptación DEBE 2): el mensaje de sistema es ANSWER_INSTRUCTIONS.
+- test_prompt_carries_exact_corpus_text_of_each_source (definición a2): el prompt lleva el texto exacto de cada rango leído del corpus.
+- test_prompt_lists_sources_in_ranking_order_not_file_order (aceptación DEBE 2): una fuente posterior en el archivo pero primera en el ranking va primero.
+- test_prompt_puts_question_after_sources (aceptación DEBE 2): la pregunta va después de las fuentes.
+- test_prompt_leaves_out_text_outside_the_source_range (aceptación DEBE 2, sin cabecera): el título de sección fuera del rango no entra al prompt.
+- test_prompt_slices_ranges_by_characters_not_bytes (definición a2, salidas Chunk): en un archivo con emojis el rango se corta por caracteres.
+- test_source_ending_at_last_character_is_kept (aceptación DEBE 1, borde): un rango que acaba en el último carácter es válido.
+- test_source_one_past_last_character_is_left_out (decidido 2026-12-11): un rango un carácter más allá del final queda fuera de retrieved_sources.
+- test_prompt_fills_budget_up_to_exactly_3200_tokens (aceptación DEBE 2): un prompt de exactamente 3200 tokens incluye todas las fuentes.
+- test_source_one_token_over_3200_is_left_out_of_prompt (aceptación DEBE 2): con 3201 tokens la última fuente queda fuera del prompt.
+- test_sources_after_first_overflow_stay_out_even_if_they_fit (aceptación DEBE 2): las fuentes tras la primera que no cabe quedan fuera aunque quepan.
+- test_overflow_sources_stay_in_retrieved_sources (aceptación DEBE 2, caso 9): las fuentes fuera del prompt siguen en retrieved_sources.
+- test_overflow_event_says_n_of_m_sources_used (aceptación DEBE 2): un evento dice que solo se usaron 8 de 10 fuentes.
+- test_budget_never_passes_model_maximum_minus_answer_tokens (aceptación DEBE 2, restricciones 8): con un modelo de 1200 tokens el presupuesto es 1000.
+- test_think_block_is_removed_from_answer (aceptación DEBE 2): un bloque <think> no llega a la respuesta.
+- test_think_block_removal_keeps_the_answer_text (aceptación DEBE 2): tras quitar el bloque <think> la respuesta es exactamente el texto restante.
+- test_empty_model_answer_gives_empty_string (aceptación DEBE 2, caso 6): una respuesta vacía, de espacios o solo con <think> da ''.
+- test_empty_model_answer_records_warning (aceptación DEBE 2, salidas): una respuesta vacía registra un aviso.
+- test_missing_file_source_left_out_of_retrieved_sources (aceptación DEBE 1): una fuente de un archivo borrado no se devuelve.
+- test_missing_file_source_records_warning (decidido 2026-12-11, salidas): una fuente rota registra un aviso.
+- test_unreadable_file_source_left_out (aceptación DEBE 1, prohibiciones 5): una fuente de un archivo sin permiso de lectura queda fuera sin error.
+- test_no_readable_source_skips_the_model (aceptación NO DEBE 1): sin fuentes válidas el modelo no se llama.
+- test_no_readable_source_answers_empty_without_sources (decidido 2026-12-11): sin fuentes válidas la respuesta es '' y retrieved_sources está vacío.
+- test_search_receives_the_answer_input (definición r1): la búsqueda recibe la consulta, k, el método y la carpeta procesada.
+- test_search_value_error_reaches_the_caller (salidas answer): el ValueError 'no indexed term matches the query' llega al llamador.
+- test_search_runtime_error_reaches_the_caller (salidas answer): el RuntimeError de método semantic no disponible llega al llamador.
+- test_answer_before_index_raises_run_index_first (salidas answer): sin índice, con la búsqueda real, lanza 'run index first'.
+- test_answer_before_index_loads_no_model (salidas answer): una búsqueda fallida no carga el modelo.
+- test_repeated_answer_loads_no_model (aceptación DEBE 3): un acierto de caché no carga el modelo.
+- test_cache_hit_returns_the_stored_text (aceptación DEBE 3): el acierto devuelve la primera respuesta guardada.
+- test_cache_is_read_after_the_search (aceptación DEBE 3, caché): answer siempre llama primero a la búsqueda.
+- test_cache_misses_when_k_changes (caché): otro k no usa la respuesta guardada.
+- test_cache_misses_when_method_changes (caché): otro método no usa la respuesta guardada.
+- test_answer_over_token_limit_is_not_stored (aceptación DEBE 3): una respuesta con fuentes fuera por el límite de tokens no se guarda.
+- test_answer_with_missing_source_is_not_stored (aceptación DEBE 3): una respuesta con una fuente rota no se guarda.
+- test_answer_is_stored_with_version_active_before_search (aceptación DEBE 3, restricciones 13): se guarda con la versión activa antes de la búsqueda.
+- test_cached_answer_kept_after_source_file_removed (decidido 2026-12-11): la respuesta guardada se devuelve tal cual aunque se borre un archivo fuente.
+- test_removed_source_left_out_on_cache_hit (decidido 2026-12-11): en un acierto la fuente borrada no se devuelve.
+### test_answer_dataset.py
+- test_dataset_input_rejects_path_objects (salidas AnswerDatasetInput, estricto): una ruta como Path se rechaza.
+- test_dataset_input_requires_save_directory (definición r2): sin save_directory la entrada se rechaza.
+- test_missing_search_results_file_raises_file_not_found (salidas answer_dataset): un archivo de resultados inexistente lanza FileNotFoundError sin archivo de salida.
+- test_directory_as_search_results_raises_is_a_directory (salidas answer_dataset): una carpeta como archivo de resultados lanza IsADirectoryError sin salida.
+- test_malformed_json_reports_line_and_column (salidas answer_dataset): un JSON mal formado lanza ValueError con línea y columna, sin salida.
+- test_dataset_file_instead_of_search_results_is_rejected (salidas answer_dataset): un RagDataset en lugar de StudentSearchResults lanza ValueError sin salida.
+- test_search_results_without_k_is_rejected (salidas answer_dataset): un archivo sin k lanza ValueError.
+- test_search_results_with_string_k_is_rejected (salidas answer_dataset): un k "5" en texto lanza ValueError.
+- test_save_directory_that_is_a_file_raises_os_error (aceptación DEBE 5): un save_directory que es un archivo lanza OSError antes de responder.
+- test_read_only_save_directory_raises_os_error (aceptación DEBE 5): un save_directory sin permiso de escritura lanza OSError antes de responder.
+- test_unloadable_model_raises_runtime_error (aceptación DEBE 5): un modelo que no carga lanza RuntimeError.
+- test_unloadable_model_leaves_no_output_file (aceptación DEBE 5): un modelo que no carga no deja archivo de salida.
+- test_empty_search_results_writes_valid_empty_output (aceptación NO DEBE 3): search_results vacío escribe la salida vacía válida con k copiado.
+- test_empty_search_results_never_loads_model (aceptación NO DEBE 3): con search_results vacío no se intenta cargar el modelo.
+- test_empty_search_results_counts_zero (salidas answer_dataset): con search_results vacío devuelve 0 preguntas y 0 sin respuesta.
+- test_output_path_is_save_directory_and_input_name (salidas answer_dataset): la salida es save_directory más el nombre del archivo de entrada.
+- test_output_validates_as_student_search_results_and_answer (restricciones 5): el JSON escrito valida como StudentSearchResultsAndAnswer.
+- test_output_copies_k (aceptación DEBE 4): k se copia del archivo de resultados.
+- test_output_answers_are_the_model_replies (descripciones 1, definición k5): cada pregunta recibe su propia respuesta.
+- test_output_keeps_retrieved_sources_as_in_input (aceptación DEBE 4, caso 8): las fuentes inválidas siguen en retrieved_sources en su orden.
+- test_source_wider_than_2000_is_removed_from_output (aceptación DEBE 4, prohibiciones 2): una fuente de 2001 caracteres no se escribe.
+- test_source_of_exactly_2000_is_kept_in_output (aceptación DEBE 4, prohibiciones 2, borde): una fuente de 2000 caracteres se mantiene.
+- test_duplicated_question_id_is_written_once (aceptación DEBE 4): cada question_id aparece una sola vez en la salida.
+- test_duplicated_question_id_keeps_first_occurrence (aceptación DEBE 4): el question_id repetido conserva su primera aparición.
+- test_invalid_source_is_left_out_of_prompt (aceptación DEBE 4): el texto de una fuente demasiado ancha, fuera del archivo, con hash cambiado o sin hash no llega al modelo.
+- test_invalid_source_warns_to_run_index_and_search_dataset (aceptación DEBE 4): cada uno de los 7 tipos de fuente inválida avisa de ejecutar index y search_dataset.
+- test_valid_source_still_answered_next_to_invalid_one (definición k5): la fuente válida de la pregunta llega al modelo junto a una inválida.
+- test_question_without_valid_sources_is_not_sent_to_model (aceptación NO DEBE 1): una pregunta sin fuentes válidas no llama al modelo.
+- test_question_without_valid_sources_answers_empty (aceptación NO DEBE 1, definición k5): su respuesta es ''.
+- test_question_with_no_retrieved_sources_answers_empty (aceptación NO DEBE 1): una pregunta sin fuentes recuperadas responde '' sin llamar al modelo.
+- test_returns_number_of_questions (aceptación DEBE 5): devuelve el número de preguntas procesadas.
+- test_unanswered_counts_every_empty_answer (aceptación DEBE 5): cuentan como sin respuesta tanto la pregunta sin fuentes válidas como la respuesta vacía.
+- test_log_path_is_the_run_log_file (aceptación DEBE 5, definición w2): log_path es el archivo del run log de esta ejecución.
+- test_log_path_matches_run_log_when_every_question_is_answered (aceptación DEBE 5, salidas RunLog): sin nada registrado log_path coincide con RunLog.run_file().
+- test_run_log_records_unanswered_count_with_log_path (aceptación DEBE 5, definición w2): un evento registra cuántas quedan sin respuesta junto con la ruta del log.
+- test_model_is_loaded_once_for_the_whole_dataset (definición k4, restricciones 13): el modelo se carga una vez por comando.
+- test_answer_dataset_never_calls_search_service (aceptación NO DEBE 2): nunca se llama al servicio de búsqueda.
+- test_answer_dataset_never_loads_index (aceptación NO DEBE 2): nunca se llama a StoreKeeper.load_version.
+- test_ctrl_c_leaves_no_output_file (aceptación NO DEBE 4): Ctrl+C en la segunda pregunta no deja archivo de salida.
+- test_write_failure_leaves_no_partial_file (aceptación NO DEBE 4): si la carpeta pasa a solo lectura antes de escribir, lanza OSError sin archivo parcial.
+- test_dataset_uses_cache_when_index_version_is_active (aceptación DEBE 3): con la versión activa y fuentes válidas usa la respuesta guardada.
+- test_dataset_ignores_cache_when_index_version_is_not_active (aceptación DEBE 3): con otra versión activa genera de nuevo.
+- test_dataset_ignores_cache_for_question_with_failed_source (decidido 2026-12-11): una fuente cambiada tras la búsqueda obliga a generar de nuevo.
+- test_dataset_answer_is_stored_for_a_later_answer (caché): lo generado por answer_dataset se guarda y answer lo reutiliza.
+- test_dataset_prompt_respects_token_budget (aceptación DEBE 2 vía k5): con 3201 tokens la última fuente queda fuera del prompt.
+- test_writes_only_inside_the_given_folders (prohibiciones 3, restricciones 14): con rutas propias no se crea la carpeta de salida por defecto.
+- test_answer_dataset_closes_every_file (restricciones 16): no queda ningún archivo abierto tras la ejecución.
+- test_hundred_questions_with_ten_sources_each (salidas answer_dataset, volumen): 100 preguntas con k = 10 se responden todas.
+### test_generator.py
+- test_generation_model_is_qwen3_0_6b (restricciones 8, salidas defaults): el modelo por defecto es Qwen/Qwen3-0.6B.
+- test_answer_tokens_is_200 (salidas defaults): ANSWER_TOKENS vale 200.
+- test_prompt_token_limit_is_3200 (salidas defaults): PROMPT_TOKEN_LIMIT vale 3200.
+- test_answer_instructions_are_the_tested_ones (decidido 2026-12-11): ANSWER_INSTRUCTIONS es el texto de la prueba de 5 preguntas.
+- test_context_tokens_is_the_model_maximum (decidido 2026-12-11, salidas QwenGenerator): context_tokens vale 40960.
+- test_count_tokens_returns_positive_int (salidas QwenGenerator.count_tokens): devuelve un int mayor que 0.
+- test_count_tokens_grows_with_each_source (decidido 2026-12-11): añadir una fuente al contenido suma tokens.
+- test_generate_returns_text_without_think_tags (aceptación DEBE 2): con el modo thinking apagado no hay etiquetas <think>.
+- test_unloadable_model_raises_runtime_error (salidas QwenGenerator): un modelo no descargado, sin red, lanza RuntimeError.
+- test_generate_stops_within_answer_tokens (aceptación DEBE 2): la respuesta no pasa de 200 palabras (200 tokens nuevos).

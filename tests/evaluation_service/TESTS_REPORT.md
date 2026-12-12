@@ -1,0 +1,98 @@
+# evaluation service
+## Probado
+### test_evaluation_service.py
+- test_creating_service_touches_no_disk (salidas: EvaluationService): crear el servicio no crea nada en disco ni falla.
+- test_input_model_requires_report_dir (salidas: EvaluateInput): sin report_dir, EvaluateInput lanza ValidationError.
+- test_input_model_rejects_path_object (salidas: EvaluateInput): EvaluateInput es estricto y rechaza un Path en lugar de str.
+- test_default_report_dir_value (salidas: DEFAULT_REPORT_DIR; restricciones 14): DEFAULT_REPORT_DIR vale "data/output/evaluation_reports".
+- test_rejects_missing_input_file (aceptación MUST 1; salidas: FileNotFoundError): un archivo de resultados o de dataset inexistente lanza FileNotFoundError, se registra el error y no queda informe.
+- test_rejects_input_path_that_is_folder (aceptación MUST 1; salidas: IsADirectoryError; descripciones 3): una ruta de entrada que es carpeta lanza IsADirectoryError, se registra el error y no queda informe.
+- test_rejects_malformed_json_with_line_and_column (aceptación MUST 1; salidas: ValueError; prohibiciones 5): un JSON malformado en cualquiera de los dos archivos lanza ValueError con línea y columna, se registra y no queda informe.
+- test_rejects_empty_input_file (aceptación MUST 1; descripciones 3): un archivo de entrada vacío lanza ValueError, se registra y no queda informe.
+- test_rejects_dataset_passed_as_results (aceptación MUST 1; salidas): un RagDataset pasado como resultados lanza ValueError.
+- test_rejects_results_passed_as_dataset (aceptación MUST 1; salidas): un StudentSearchResults pasado como dataset lanza ValueError.
+- test_rejects_results_that_is_json_array (aceptación MUST 1): un archivo de resultados que es un array JSON válido lanza ValueError.
+- test_rejects_unanswered_dataset (aceptación MUST 1; salidas): un dataset UnansweredQuestions lanza ValueError con "dataset_path must be an AnsweredQuestions dataset", también en el run log.
+- test_rejects_dataset_with_one_unanswered_question (aceptación MUST 1; salidas): un dataset con una sola pregunta sin campo sources lanza el mismo error.
+- test_rejects_files_without_common_question_id (aceptación MUST 1; salidas): sin question_id en común lanza ValueError con "no common question_id".
+- test_rejects_results_with_empty_search_results (aceptación MUST 1): un search_results vacío lanza ValueError con "no common question_id".
+- test_rejects_dataset_where_every_question_has_empty_sources (aceptación MUST 1): si todas las preguntas tienen sources [] lanza ValueError sin informe.
+- test_rejects_retrieved_source_wider_than_2000 (aceptación MUST 1; prohibiciones 2): una fuente recuperada de 2001 caracteres lanza ValueError que la nombra.
+- test_rejects_wide_source_in_question_only_in_results (aceptación MUST 1): una fuente demasiado ancha en una pregunta solo de resultados también es error.
+- test_rejects_wide_source_ranked_after_position_10 (aceptación MUST 1): una fuente demasiado ancha en la posición 12 (k = 12) también es error.
+- test_accepts_retrieved_source_exactly_2000_wide (aceptación MUST 1; prohibiciones 2): una fuente de exactamente 2000 caracteres se acepta.
+- test_rejects_report_dir_that_is_a_file (aceptación MUST 1; salidas: OSError): un report_dir que es un archivo lanza OSError, se registra y el archivo queda intacto.
+- test_failed_publish_leaves_no_report_file (aceptación MUST NOT 2): si os.replace falla no queda ningún archivo en la carpeta de informes.
+- test_recall_at_1_ignores_hit_at_position_2 (aceptación MUST 2): un acierto en la posición 2 cuenta para Recall@3 pero no para Recall@1.
+- test_recall_hit_at_position_10_counts_only_for_recall_at_10 (aceptación MUST 2): un acierto en la posición 10 cuenta solo para Recall@10.
+- test_recall_iou_exactly_threshold_is_not_hit (aceptación MUST 2): un IoU de exactamente 0.05 no es acierto.
+- test_recall_iou_just_above_threshold_is_hit (aceptación MUST 2): un IoU de 0.0505 es acierto.
+- test_recall_same_range_in_other_file_is_not_hit (aceptación MUST 2): el mismo rango en otro archivo no es acierto.
+- test_recall_adjacent_chunk_is_not_hit (aceptación MUST 2): un chunk contiguo que no comparte caracteres no es acierto.
+- test_recall_is_fraction_of_correct_sources (aceptación MUST 2): con dos fuentes correctas y una encontrada el recall es 0.5.
+- test_recall_one_found_source_hits_two_correct_sources (aceptación MUST 2): una fuente encontrada puede acertar dos fuentes correctas a la vez.
+- test_recall_question_missing_from_results_counts_zero (aceptación MUST 2): una pregunta del dataset ausente en los resultados cuenta 0 en la media.
+- test_recall_question_only_in_results_is_ignored (aceptación MUST 2): una pregunta solo de resultados no entra en la media.
+- test_recall_repeated_id_in_results_keeps_first (aceptación MUST 2): un question_id repetido en los resultados usa la primera aparición.
+- test_recall_repeated_id_in_dataset_keeps_first (aceptación MUST 2): un question_id repetido en el dataset usa la primera aparición.
+- test_recall_question_with_empty_sources_left_out (aceptación MUST 2): una pregunta con sources [] queda fuera de la media.
+- test_recalls_only_for_cutoffs_up_to_k (aceptación MUST 2; salidas): recalls solo contiene los N de 1, 3, 5, 10 con N <= k, para varios k.
+- test_recall_average_over_300_questions (aceptación MUST 2): la media de cada Recall@N es exacta con 300 preguntas, k = 10 y fuentes de 2000 caracteres.
+- test_report_file_name_has_dataset_version_method_k (aceptación MUST 3; salidas): el informe se llama <dataset>_<index_version>_<method>_k<k>.json en report_dir.
+- test_report_file_name_uses_unknown_when_missing (aceptación MUST 3): un index_version o method ausente aparece como unknown en el nombre.
+- test_report_top_level_keys_in_order (aceptación MUST 3; salidas): las claves del informe están en el orden de la spec.
+- test_report_recalls_k_matches_returned_recalls (aceptación MUST 3): recalls_k tiene un {Recall_N, Recall@N} por cada N informado, con sus valores.
+- test_report_recall_values_are_float_and_n_int (aceptación MUST 3): Recall_N es int y Recall@N es float.
+- test_report_questions_follow_dataset_order_without_results_only (aceptación MUST 3; salidas): questions sigue el orden del dataset, sin repetidos ni preguntas solo de resultados.
+- test_report_question_keys_in_order (aceptación MUST 3; salidas): cada pregunta del informe tiene sus claves en el orden de la spec.
+- test_report_nested_entries_have_spec_keys (aceptación MUST 3; salidas): correct, first_correct, found y touches tienen sus claves en orden.
+- test_report_question_text_and_correct_sources (aceptación MUST 3): el informe guarda el texto de la pregunta y sus fuentes correctas con id desde 1.
+- test_report_correct_ids_restart_in_each_question (aceptación MUST 3): el id de las fuentes correctas empieza en 1 en cada pregunta.
+- test_report_first_correct_keeps_first_hit_position (aceptación MUST 3): position es la del primer acierto, contando desde 1, sin contar toques bajo el umbral.
+- test_report_first_correct_null_when_never_hit (aceptación MUST 3): una fuente correcta sin acierto tiene position null.
+- test_report_counts_hit_beyond_position_10 (aceptación MUST 3): un acierto en la posición 12 cuenta en n_corrects y %_correct pero no en Recall@10.
+- test_report_percent_correct_is_fraction (aceptación MUST 3): %_correct es n_corrects / total.
+- test_report_question_with_empty_sources (aceptación MUST 3): una pregunta con sources [] aparece con total 0 y %_correct null.
+- test_report_question_missing_from_results (aceptación MUST 3): una pregunta ausente en los resultados tiene found [] y position null.
+- test_report_found_lists_all_sources_in_ranking_order (aceptación MUST 3): found contiene todas las fuentes recuperadas en orden de ranking.
+- test_report_touches_include_iou_at_threshold (aceptación MUST 3): touches incluye una fuente correcta con IoU 0.05.
+- test_report_touches_exclude_adjacent_range (aceptación MUST 3): touches queda vacío para un rango contiguo.
+- test_report_touches_exclude_other_file (aceptación MUST 3): touches queda vacío para el mismo rango en otro archivo.
+- test_report_touches_list_every_shared_correct_source (aceptación MUST 3): touches lista cada fuente correcta compartida con su IoU.
+- test_report_metadata_copied_from_inputs (aceptación MUST 3): index_version, max_chunk_size, method y las dos rutas se copian de la entrada.
+- test_report_metadata_null_when_missing (aceptación MUST 3): index_version, max_chunk_size y method son null si faltan.
+- test_report_date_is_iso_8601 (aceptación MUST 3): date está en formato ISO 8601.
+- test_report_validates_against_its_model (restricciones 5): el informe escrito se valida con EvaluationReport.
+- test_report_same_name_overwrites (aceptación MUST 3): una segunda ejecución con el mismo nombre sobrescribe el informe.
+- test_report_dir_created_when_missing (salidas): evaluate crea report_dir anidado si no existe.
+- test_report_dir_holds_only_the_report (aceptación MUST NOT 2): tras una ejecución correcta solo queda el informe, sin temporales.
+- test_returns_evaluate_output_instance (salidas; restricciones 12): evaluate devuelve un EvaluateOutput.
+- test_returns_one_explanation_per_cutoff_above_k (aceptación MUST 4): explanations tiene el texto exacto para cada N mayor que k.
+- test_returns_report_path_of_written_file (aceptación MUST 4): report_path apunta al informe en disco.
+- test_returns_log_path_of_run_log_file (aceptación MUST 4): log_path es el archivo del run log cuando se creó.
+- test_returns_log_path_matching_run_log_state (aceptación MUST 4; salidas): log_path coincide con el estado del run log.
+- test_logs_one_warning_per_question_only_in_results (aceptación MUST 5): hay un warning con question_id por cada pregunta solo de resultados.
+- test_logs_warning_for_repeated_id_in_results (aceptación MUST 5): un question_id repetido en los resultados genera un warning.
+- test_logs_warning_for_repeated_id_in_dataset (aceptación MUST 5): un question_id repetido en el dataset genera un warning.
+- test_logs_warning_for_question_with_empty_sources (aceptación MUST 5): una pregunta con sources [] genera un warning.
+- test_logs_no_warning_for_clean_question (aceptación MUST 5): una pregunta sin incidencias no genera warning.
+- test_logs_one_info_event_per_cutoff_above_k (aceptación MUST 5): con k = 3 hay un evento info para 5 y otro para 10, y ninguno para 3.
+- test_evaluates_without_any_index_on_disk (aceptación MUST NOT 1): evaluate funciona sin índice ni carpeta processed.
+- test_does_not_import_moulinette (aceptación MUST NOT 1; prohibiciones 1): no se carga ningún módulo de la moulinette.
+- test_writes_nothing_on_stdout_on_success (aceptación MUST NOT 3): una ejecución correcta con warnings no escribe en stdout.
+- test_writes_nothing_on_stdout_on_error (aceptación MUST NOT 3): una ejecución rechazada no escribe en stdout.
+- test_does_not_modify_input_files (aceptación MUST NOT 4): los dos archivos de entrada conservan contenido y mtime.
+- test_writes_only_in_report_and_log_folders (prohibiciones 3): solo se escribe en report_dir y en la carpeta de logs.
+- test_leaves_no_open_file (restricciones 16): no queda ningún archivo abierto (sin ResourceWarning).
+- test_second_run_on_same_service_keeps_no_state (aceptación MUST 2 y 3): una segunda llamada al mismo servicio no arrastra estado de la primera.
+- test_run_after_error_on_same_service_succeeds (aceptación MUST 1 y 3): tras un error, la siguiente ejecución del mismo servicio funciona y escribe su informe.
+
+## TESTS:
+### 1. El modelo del informe no puede leer el informe que escribe
+- Línea que lo rompe: src/shared/models.py:1522 → `recall: float = Field(serialization_alias="Recall@N")`
+- Línea que lo rompe: src/shared/models.py:1618 → `percent_correct: Optional[float] = Field(serialization_alias="%_correct")`
+- Por qué: el nombre del informe (`Recall@N`, `%_correct`) solo se usa al escribir. Al leer, pydantic busca `recall` y `percent_correct` y no los encuentra.
+- Tests que fallan:
+  - test_report_validates_against_its_model (restricciones 5): el informe escrito no se valida contra su modelo. `EvaluationReport.model_validate_json` recibió el texto del informe (`EvaluationReport.model_validate_json(Path(output.report_path).read_text(encoding="utf-8"))`) → `ValidationError: 4 validation errors for EvaluationReport` (`recalls_k.0.recall`, `recalls_k.1.recall`, `recalls_k.2.recall`, `questions.0.percent_correct`: `Field required`)
+
+Resuelto: todos los tests pasan (2026-12-12).

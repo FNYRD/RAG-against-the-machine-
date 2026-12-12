@@ -14,6 +14,7 @@ from src.shared.defaults import DEFAULT_PROCESSED_DIR, EMBEDDING_MODEL
 from src.shared.hashing import content_hash, keywords_hash
 from src.shared.models import (
     Chunk,
+    ChunkTextInput,
     ContentHashInput,
     FindKeywordsInput,
     HealthStatus,
@@ -51,12 +52,13 @@ def parsed_files() -> List[Tuple[Path, ast.Module]]:
 
 
 def is_allowed_module(name: str) -> bool:
-    """Tell if an absolute import is stdlib, pydantic or src.shared."""
+    """Tell if an absolute import is stdlib, pydantic, numpy or src.shared."""
     top = name.split(".")[0]
     return (
         top in sys.stdlib_module_names
         or top == "__future__"
         or top == "pydantic"
+        or top == "numpy"
         or name == "src.shared"
         or name.startswith("src.shared.")
     )
@@ -142,9 +144,13 @@ SHARED_CALLS: List[Tuple[str, Callable[[], Any]]] = [
         file_path=README_PATH, first_character_index=0,
         last_character_index=10).has_valid_range(10)),
     ("chunk", lambda: Chunk(
-        text="# vLLM\n\nEa", max_chunk_size=10,
+        id=f"{README_PATH}:0-10", text="# vLLM\n\nEa", max_chunk_size=10,
+        header=README_PATH,
         source={"file_path": README_PATH, "first_character_index": 0,
                 "last_character_index": 10})),
+    ("chunk_text_input", lambda: ChunkTextInput(
+        text="# vLLM\n\nEasy, fast LLM serving", file_path=README_PATH,
+        max_chunk_size=10)),
     ("index_settings", lambda: IndexSettings(
         max_chunk_size=2000, embedding_model=EMBEDDING_MODEL)),
     ("rag_dataset", lambda: RagDataset.model_validate_json(

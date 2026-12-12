@@ -87,7 +87,11 @@ def test_content_hash_without_the_model_raises_attribute_error() -> None:
 
 
 class OrderedWord(str):
-    """A keyword whose set hash is fixed, to force a set iteration order."""
+    """A keyword whose set hash is fixed, to force a set iteration order.
+
+    Attributes:
+        rank: Value returned as the hash of the word.
+    """
 
     rank: int = 0
 

@@ -1,0 +1,58 @@
+# semantic k ranking
+## Probado
+### test_semantic_ranking.py
+- test_accepts_single_window_query_and_single_window_chunk (acceptance MUST 1): acepta la forma mínima (1, 384) en la consulta y en el chunk.
+- test_rejects_float64_query (acceptance MUST 1): una consulta float64 lanza ValidationError sin convertirse a float32.
+- test_rejects_query_with_zero_rows (acceptance MUST 1): una consulta de forma (0, 384) lanza ValidationError.
+- test_rejects_query_with_383_columns (acceptance MUST 1): una consulta de 383 columnas lanza ValidationError.
+- test_rejects_query_with_385_columns (acceptance MUST 1): una consulta de 385 columnas lanza ValidationError.
+- test_rejects_one_dimensional_query_vector (acceptance MUST 1): un embedding suelto (384,) como consulta lanza ValidationError.
+- test_rejects_three_dimensional_query (acceptance MUST 1): una consulta (1, 1, 384) lanza ValidationError.
+- test_rejects_query_as_python_list (outputs: SemanticRankingInput): una consulta como lista de Python lanza ValidationError sin convertirse.
+- test_rejects_float64_chunk_matrix (acceptance MUST 1): una matriz de chunk float64 lanza ValidationError.
+- test_rejects_chunk_matrix_with_zero_rows (acceptance MUST 1): una matriz de chunk (0, 384) lanza ValidationError.
+- test_rejects_chunk_matrix_with_383_columns (acceptance MUST 1): una matriz de chunk de 383 columnas lanza ValidationError.
+- test_rejects_one_dimensional_chunk_vector (acceptance MUST 1): un chunk guardado como vector suelto (384,) lanza ValidationError.
+- test_rejects_one_bad_chunk_among_valid_ones (acceptance MUST 1): un solo chunk float64 en otro archivo, entre chunks válidos, lanza ValidationError.
+- test_rejects_file_entry_as_list_instead_of_tuple (outputs: SemanticRankingInput): la entrada (hash, chunks) dada como lista y no como tupla lanza ValidationError.
+- test_rejects_k_as_float (acceptance MUST 1): k igual a 5.0 lanza ValidationError.
+- test_rejects_k_as_str (acceptance MUST 1): k igual a "5" lanza ValidationError sin convertirse.
+- test_rejects_k_as_bool (acceptance MUST 1): k igual a True lanza ValidationError.
+- test_rejects_missing_k (acceptance MUST 1): sin k lanza ValidationError, no hay k por defecto.
+- test_ignores_unknown_fields (outputs: SemanticRankingInput): un campo desconocido (method) se ignora y no queda en el modelo.
+- test_rank_rejects_plain_dict_without_model (acceptance MUST 1): un dict plano pasado a rank sin el modelo lanza AttributeError.
+- test_rank_rejects_bare_query_matrix (outputs: rank): una matriz suelta pasada a rank sin el modelo lanza AttributeError.
+- test_returns_output_with_list_of_str_float_tuples (outputs: SemanticRankingOutput): rank devuelve un SemanticRankingOutput cuyo ranking es una lista de tuplas (str, float).
+- test_score_equals_dot_product_of_unit_embeddings (acceptance MUST 2): con una ventana por lado, el score es su producto escalar con tolerancia 1e-6.
+- test_score_is_max_over_all_window_pairs (acceptance MUST 2): el score de cada chunk es el mayor producto escalar entre todas sus ventanas y todas las de la consulta.
+- test_long_chunk_scored_by_its_last_window (constraints 7): un chunk de 2000 caracteres en 8 ventanas puntúa por su última ventana y gana el primer puesto.
+- test_best_window_beats_window_average (constraints 7): un chunk puntúa por su mejor ventana y no por la media de sus ventanas.
+- test_score_uses_best_query_window (acceptance MUST 2): la segunda ventana de la consulta da el score cuando es la mejor.
+- test_query_window_with_best_chunk_decides_first_place (definition, regla del usuario 2026-12-08): con varias ventanas de consulta decide la que tiene el mejor chunk, sin sumar ni promediar ventanas.
+- test_negative_score_is_the_raw_dot_product (acceptance MUST 2): un chunk opuesto a la consulta conserva el score -1.
+- test_orders_from_highest_to_lowest_score (acceptance MUST 3): los chunks salen del score más alto al más bajo.
+- test_equal_scores_ordered_by_chunk_id_ascending (acceptance MUST 3): mismo contenido en tres archivos se ordena por id de chunk ascendente.
+- test_tie_order_compares_chunk_ids_as_strings (acceptance MUST 3): en un empate, ":1000-1450" va antes que ":450-900" por orden de texto.
+- test_tie_at_the_k_cut_keeps_smallest_chunk_id (acceptance MUST 3 y 4): un empate en el último puesto del corte k conserva el id menor.
+- test_ranking_does_not_depend_on_file_order (acceptance MUST 3): invertir el orden de inserción de los archivos da el mismo ranking.
+- test_delivers_exactly_k_when_more_chunks (acceptance MUST 4): k igual a 2 con 5 chunks entrega 2 pares.
+- test_k_one_delivers_only_the_best_chunk (acceptance MUST 4): k igual a 1 entrega solo el mejor chunk.
+- test_k_equal_to_chunk_count_delivers_all (acceptance MUST 4): k igual al número de chunks entrega todos.
+- test_k_above_chunk_count_delivers_all (acceptance MUST 4): k uno por encima del número de chunks entrega todos.
+- test_keeps_zero_and_negative_score_chunks (acceptance MUST 4): los chunks con score cero o negativo se entregan, sin corte por score.
+- test_counts_chunks_across_files_with_empty_entries (acceptance MUST 4): un archivo sin chunks no suma al número de chunks entregados.
+- test_k_zero_delivers_empty_list (acceptance MUST 5): k igual a 0 entrega una lista vacía.
+- test_no_files_delivers_empty_list (acceptance MUST 5): un vectors vacío entrega una lista vacía.
+- test_files_without_chunks_deliver_empty_list (acceptance MUST 5): archivos todos sin chunks entregan una lista vacía.
+- test_k_zero_and_no_chunks_deliver_empty_list (acceptance MUST 5): k igual a 0 y sin chunks a la vez entregan una lista vacía.
+- test_writes_nothing_to_stdout_or_stderr (acceptance MUST NOT 1): rank no escribe nada en stdout ni en stderr.
+- test_opens_no_file (acceptance MUST NOT 1): rank no abre ningún archivo ni crea nada en la carpeta de trabajo.
+- test_does_not_modify_query_matrix (acceptance MUST NOT 2): una consulta de norma 2 queda igual y en float32 tras la llamada.
+- test_does_not_modify_chunk_matrices (acceptance MUST NOT 2): cada matriz de chunk queda igual y en float32 tras la llamada.
+- test_ranks_read_only_matrices (acceptance MUST NOT 2): matrices de solo lectura se rankean sin error.
+- test_does_not_normalize_query (acceptance MUST NOT 3): una consulta de norma 2 duplica el score en vez de normalizarse.
+- test_does_not_normalize_chunk_vectors (acceptance MUST NOT 3): el vector de chunk más largo gana por producto escalar y no por coseno.
+- test_negative_k_is_not_rejected (acceptance MUST NOT 3): un k negativo no se valida y rank devuelve un SemanticRankingOutput.
+- test_repeated_calls_give_the_same_ranking (outputs: rank): la misma instancia con la misma entrada da el mismo ranking dos veces.
+- test_no_state_kept_between_calls (outputs: rank): una segunda llamada con otra versión del índice no muestra chunks de la primera.
+- test_corpus_sized_index_matches_brute_force_top_k (descriptions 1 y constraints 7): con 3000 chunks de 1 a 8 ventanas entrega exactamente el top 10 de la fuerza bruta.

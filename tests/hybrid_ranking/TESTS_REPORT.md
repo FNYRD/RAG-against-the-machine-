@@ -1,0 +1,48 @@
+# hybrid k ranking
+## Probado
+### test_hybrid_ranking.py
+- test_tensor_query_fused_scores_by_hand (aceptación MUST 1): con la consulta "tensor" sobre cinco chunks y k = 5, cada puntaje fusionado es la suma de 1 / (100 + lugar) calculada a mano y el orden es A, X, B, C, D.
+- test_first_place_counts_as_one (aceptación MUST 1): el primer lugar de una lista aporta exactamente 1 / 101.
+- test_matches_rrf_of_blocks_11_and_12 (aceptación MUST 1; restricciones 9; descripciones 2): con k = 1, 2, 3, 5, 12 y 40, el ranking coincide con la fusión RRF de las salidas reales de Bm25Ranking.rank y SemanticRanking.rank.
+- test_candidates_are_only_first_k_of_each_list (aceptación MUST 1): con k = 2, un chunk tercero en ambas listas no entra aunque su suma superaría a los primeros lugares.
+- test_returns_at_most_k_pairs (aceptación MUST 1): la unión de las dos listas se corta a k pares.
+- test_k_one_returns_single_pair (aceptación MUST 1): con k = 1 devuelve un único par, el primero semántico por id menor, con 1 / 101.
+- test_k_above_chunk_count_returns_every_candidate (aceptación MUST 1; salidas: SemanticRanking): con k mayor que el número de chunks devuelve todos los candidatos en orden.
+- test_ignores_bm25_score_scale (aceptación MUST 1): multiplicar todos los idf por 4 no cambia el ranking.
+- test_ignores_cosine_score_scale (aceptación MUST 1): multiplicar todas las matrices de chunks por 4 no cambia el ranking.
+- test_no_duplicate_chunk_ids (aceptación MUST 1): un chunk presente en ambas listas aparece una sola vez.
+- test_bm25_ranking_receives_input_k (aceptación MUST 1): Bm25Ranking.rank recibe el mismo k de la entrada.
+- test_semantic_ranking_receives_input_k (aceptación MUST 1): SemanticRanking.rank recibe el mismo k de la entrada.
+- test_bm25_ranking_receives_query_data (salidas: HybridRanking.rank): Bm25Ranking.rank recibe query, tf, idf, lengths y avgdl tal cual.
+- test_query_vectors_passed_as_is_to_semantic_ranking (definición): SemanticRanking.rank recibe los vectores de la consulta (2, 384) float32 sin cambios.
+- test_long_chunk_ranked_by_best_window (restricciones 7): un chunk largo se ordena por su mejor ventana, la última.
+- test_ranking_sorted_by_score_descending (aceptación MUST 2): los puntajes van de mayor a menor.
+- test_equal_scores_by_chunk_id_ascending (aceptación MUST 2): el primero de BM25 y el primero semántico empatan y los ordena el id ascendente.
+- test_swapped_places_tie_by_chunk_id (aceptación MUST 2): dos chunks con lugares cruzados (1, 2) y (2, 1) empatan exactamente y va primero el id menor.
+- test_semantic_only_tail_ordered_by_place (aceptación MUST 2): sin coincidencias BM25 se conserva el orden de los lugares semánticos.
+- test_k_zero_returns_empty_list (aceptación MUST 3): con k = 0 devuelve una lista vacía.
+- test_k_zero_does_not_call_bm25_ranking (aceptación MUST 3): con k = 0 no se llama a Bm25Ranking.rank.
+- test_k_zero_does_not_call_semantic_ranking (aceptación MUST 3): con k = 0 no se llama a SemanticRanking.rank.
+- test_input_accepts_single_window_matrices (aceptación MUST 4): HybridRankingInput acepta matrices float32 de una sola fila (1, 384).
+- test_input_ignores_unknown_field (salidas: HybridRankingInput): un campo desconocido se ignora.
+- test_input_rejects_bad_query_vectors (aceptación MUST 4): query_vectors float64, float16, sin filas, de 383 o 385 columnas, de una o tres dimensiones, o lista anidada lanzan ValidationError.
+- test_input_rejects_bad_chunk_matrix (aceptación MUST 4): una matriz de chunk float64, sin filas, de 383 columnas, de una dimensión o lista anidada lanza ValidationError.
+- test_input_rejects_wrong_type (aceptación MUST 4; restricciones 5): tipos incorrectos en query, k, avgdl, tf, idf, lengths y vectors lanzan ValidationError sin convertir.
+- test_input_rejects_missing_field (aceptación MUST 4): la falta de cualquiera de los ocho campos lanza ValidationError.
+- test_rank_returns_hybrid_ranking_output (salidas: HybridRanking.rank): devuelve un HybridRankingOutput.
+- test_ranking_is_list_of_id_score_pairs (salidas: HybridRankingOutput): ranking es una lista de tuplas (str, float).
+- test_rank_rejects_plain_dict_with_attribute_error (salidas: HybridRanking.rank): un dict sin el modelo lanza AttributeError.
+- test_rrf_c_is_100 (salidas: RRF_C): RRF_C es el int 100.
+- test_no_query_word_in_idf_ranks_semantic_only (salidas: HybridRanking.rank): sin palabras de la consulta en idf, ordena solo con la lista semántica.
+- test_empty_query_ranks_semantic_only (salidas: HybridRanking.rank): con la consulta tokenizada vacía, ordena solo con la lista semántica.
+- test_no_chunk_vectors_ranks_bm25_only (salidas; restricciones 11): sin vectores de chunks (versión solo léxica), ordena solo con la lista BM25.
+- test_file_without_chunks_ranks_bm25_only (salidas: HybridRanking.rank): con un archivo sin matrices de chunks, ordena solo con la lista BM25.
+- test_both_lists_empty_returns_empty_list (salidas: HybridRanking.rank): con las dos listas vacías devuelve una lista vacía.
+- test_calls_each_ranking_once (salidas: HybridRanking.rank): una llamada a rank llama una vez a cada bloque 11 y 12.
+- test_rank_opens_no_file (aceptación MUST NOT 1; prohibiciones 3): rank no abre ningún archivo.
+- test_rank_emits_no_log_record (aceptación MUST NOT 1): rank no emite ningún registro de log.
+- test_repeated_calls_give_same_ranking (salidas: HybridRanking.rank): la misma entrada ordenada dos veces da el mismo resultado.
+- test_instance_keeps_no_state_between_queries (salidas: HybridRanking.rank): una instancia reutilizada ordena una segunda consulta igual que una nueva.
+- test_rank_does_not_mutate_input (salidas: HybridRanking.rank): los datos BM25 y los vectores de la entrada quedan intactos.
+- test_large_version_matches_rrf_of_blocks_11_and_12 (aceptación MUST 1): con 3000 chunks y k = 1000 coincide con la fusión RRF de los bloques 11 y 12.
+- test_rank_is_typed_and_documented (restricciones 2): rank tiene type hints de HybridRankingInput a HybridRankingOutput, y la clase y el método tienen docstring.

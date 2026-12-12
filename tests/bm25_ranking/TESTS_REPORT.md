@@ -1,0 +1,69 @@
+# bm25 k ranking
+
+## Probado
+
+### test_bm25_ranking.py
+
+- test_rejects_plain_dict_instead_of_model (acceptance MUST 1): un dict con los campos en lugar de Bm25RankingInput lanza un error.
+- test_rejects_tuple_instead_of_model (acceptance MUST 1): una tupla con los campos en lugar de Bm25RankingInput lanza un error.
+- test_rejects_list_without_model_with_attribute_error (outputs: Bm25Ranking.rank): una lista pasada sin el modelo lanza AttributeError.
+- test_rejects_query_given_as_single_string (acceptance MUST 1): una query dada como un solo str lanza ValidationError sin partirla.
+- test_rejects_query_given_as_tuple (acceptance MUST 1): una query dada como tupla lanza ValidationError sin convertirla en lista.
+- test_rejects_query_holding_bytes_word (acceptance MUST 1): una palabra bytes dentro de la query lanza ValidationError.
+- test_rejects_query_holding_int (acceptance MUST 1): un número dentro de la query lanza ValidationError.
+- test_rejects_k_given_as_string (acceptance MUST 1): k "5" lanza ValidationError sin convertirse.
+- test_rejects_k_given_as_float (acceptance MUST 1): k 5.0 lanza ValidationError sin convertirse.
+- test_rejects_k_given_as_bool (acceptance MUST 1): k True lanza ValidationError en vez de valer 1.
+- test_rejects_tf_count_given_as_string (outputs: Bm25RankingInput): un conteo de tf "4" lanza ValidationError.
+- test_rejects_tf_count_given_as_float (outputs: Bm25RankingInput): un conteo de tf 4.0 lanza ValidationError.
+- test_rejects_chunk_length_given_as_float (outputs: Bm25RankingInput): una longitud de chunk 190.0 lanza ValidationError.
+- test_rejects_avgdl_given_as_string (outputs: Bm25RankingInput): un avgdl "159.0" lanza ValidationError.
+- test_rejects_idf_given_as_string (outputs: Bm25RankingInput): un idf "0.69" lanza ValidationError.
+- test_rejects_missing_avgdl (outputs: Bm25RankingInput): una entrada sin avgdl lanza ValidationError.
+- test_ignores_unknown_field (outputs: Bm25RankingInput): un campo desconocido (method) se ignora y el ranking sale igual.
+- test_returns_output_model_with_list_of_id_score_pairs (outputs: Bm25Ranking.rank): devuelve un Bm25RankingOutput cuyo ranking es una lista de pares (str, float).
+- test_output_is_named_tuple_with_only_ranking_field (outputs: Bm25RankingOutput): Bm25RankingOutput es una NamedTuple con el único campo ranking.
+- test_empty_result_is_still_output_model (outputs: Bm25Ranking.rank): el resultado vacío también llega dentro de un Bm25RankingOutput.
+- test_constants_are_bm25_defaults (outputs: BM25_K1 y BM25_B): BM25_K1 vale 1.2 y BM25_B vale 0.75.
+- test_single_word_score_matches_hand_value (acceptance MUST 2): una palabra en un chunk de longitud igual a avgdl puntúa 22/7 con error menor que 1e-9.
+- test_short_chunk_score_matches_hand_value (acceptance MUST 2): un chunk más corto que avgdl puntúa 264/101 con error menor que 1e-9.
+- test_one_token_chunk_matches_hand_value (acceptance MUST 2): un chunk de longitud mínima 1 puntúa el valor calculado a mano.
+- test_longest_chunk_matches_hand_value (acceptance MUST 2): un chunk de longitud 2000 frente a avgdl 50 puntúa 396/805.
+- test_two_words_score_is_sum_of_their_terms (acceptance MUST 2): la puntuación de dos palabras es la suma de sus dos términos.
+- test_repeated_query_word_counts_once (acceptance MUST 2): "cache cache cache" da el mismo ranking que "cache".
+- test_word_missing_from_idf_adds_zero (acceptance MUST 2): añadir palabras que no están en idf no cambia ninguna puntuación.
+- test_query_word_absent_from_chunk_adds_zero (definition): una palabra de la query ausente del chunk suma 0 a su puntuación.
+- test_longer_chunk_scores_lower_with_same_count (acceptance MUST 2): con el mismo tf, el chunk más largo puntúa menos.
+- test_rarer_word_weighs_more (definition): con chunks iguales, la palabra de idf más alto pone su chunk primero.
+- test_count_saturates_below_idf_times_k1_plus_one (acceptance MUST 2): un tf de 1000 queda por debajo de idf * (k1 + 1) y coincide con el valor a mano.
+- test_full_corpus_scores_match_reference (acceptance MUST 2 y 3): ids, orden y puntuaciones de los cinco chunks de vLLM coinciden con la referencia.
+- test_query_word_order_does_not_change_ranking (acceptance MUST 2): invertir el orden de las palabras de la query da el mismo ranking.
+- test_does_not_tokenize_query_words (definition): "PagedAttention" no se pasa a minúsculas y no encuentra "pagedattention".
+- test_excludes_chunks_without_query_word (acceptance MUST 3): con k 5 solo sale el chunk que contiene la palabra de la query.
+- test_returns_at_most_k_best_chunks (acceptance MUST 3): con "vllm" en los 5 chunks y k 2 salen los 2 mejores.
+- test_returns_fewer_than_k_when_few_chunks_match (definition): con k 10 y 2 chunks que coinciden salen 2.
+- test_returns_all_matching_when_k_equals_match_count (acceptance MUST 3): con k igual al número de chunks que coinciden salen todos.
+- test_returns_single_best_chunk_when_k_is_one (acceptance MUST 3): con k 1 sale solo el chunk de mayor puntuación.
+- test_sorts_by_score_from_highest_to_lowest (acceptance MUST 3): cada puntuación no supera a la anterior.
+- test_breaks_ties_by_chunk_id_ascending (acceptance MUST 3): con puntuaciones iguales el orden es por id ascendente, no por el orden de tf.
+- test_tie_order_is_text_order_of_ids (acceptance MUST 3): en un empate "faq.md:1000-1450" va antes que "faq.md:450-900".
+- test_tie_cut_at_k_keeps_smallest_ids (acceptance MUST 3): con tres chunks empatados y k 2 quedan los dos ids menores.
+- test_higher_score_beats_smaller_id (acceptance MUST 3): la puntuación ordena antes que el id del chunk.
+- test_same_input_twice_gives_same_list (acceptance MUST 3): dos llamadas con la misma entrada dan la misma lista.
+- test_reused_instance_keeps_no_state_between_calls (acceptance MUST 3): una instancia reutilizada da el mismo resultado que una nueva.
+- test_k_zero_returns_empty_list (acceptance MUST 4): k 0 con chunks que coinciden da una lista vacía.
+- test_empty_query_returns_empty_list (acceptance MUST 4): una query vacía da una lista vacía.
+- test_query_without_indexed_words_returns_empty_list (acceptance MUST 4): una query sin ninguna palabra en idf da una lista vacía.
+- test_k_zero_and_empty_query_return_empty_list (acceptance MUST 4): k 0 y query vacía a la vez dan una lista vacía.
+- test_empty_index_returns_empty_list (acceptance MUST 4): un índice sin chunks y avgdl 0.0 da una lista vacía.
+- test_never_returns_zero_score (acceptance MUST NOT 1): ningún par devuelto tiene puntuación 0 y los chunks sin palabras de la query quedan fuera.
+- test_does_not_change_received_data (acceptance MUST NOT 2): query, tf, idf, lengths y k son iguales antes y después de la llamada.
+- test_writes_nothing_to_stdout_or_stderr (acceptance MUST NOT 3): no escribe nada en stdout ni en stderr.
+- test_emits_no_log_record (acceptance MUST NOT 3): no emite ningún registro de log, tampoco cuando nada coincide.
+- test_opens_no_file (acceptance MUST NOT 3 y prohibitions 3): rankea sin abrir ningún archivo.
+- test_imports_only_shared_block_without_tokenizer (acceptance MUST NOT 3): el módulo solo importa del bloque 1 shared y nunca el tokenizer.
+- test_rank_signature_is_typed_with_the_models (constraints 2): rank y Bm25RankingOutput llevan los type hints de outputs.
+- test_input_is_pydantic_model (constraints 5): Bm25RankingInput es un modelo pydantic.
+- test_paged_attention_question_ranks_design_doc_first (descriptions 1): una pregunta tokenizada sobre paged attention pone primero su chunk de diseño.
+- test_large_corpus_top_k_matches_reference (acceptance MUST 2 y 3): con 5000 chunks y k 10 el top k coincide con la referencia.
+- test_large_corpus_with_k_above_matches_returns_every_match (acceptance MUST 3 y MUST NOT 1): con 5000 chunks y k 5000 salen todos los que coinciden, sin puntuación 0.

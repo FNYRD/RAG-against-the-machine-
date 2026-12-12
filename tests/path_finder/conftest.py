@@ -42,6 +42,7 @@ def make_files(project_root: Path) -> Callable[..., None]:
     """Return a helper that writes files relative to the project root."""
 
     def _make(rel_paths: Iterable[str], content: str = "# vLLM\n") -> None:
+        """Write each file with the given content."""
         for rel in rel_paths:
             target = project_root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -55,6 +56,7 @@ def make_dirs(project_root: Path) -> Callable[[Iterable[str]], None]:
     """Return a helper that creates folders relative to the project root."""
 
     def _make(rel_paths: Iterable[str]) -> None:
+        """Create each folder and its parents."""
         for rel in rel_paths:
             (project_root / rel).mkdir(parents=True, exist_ok=True)
 
@@ -72,6 +74,7 @@ def lock(project_root: Path) -> Iterator[Callable[[str], Path]]:
     locked: List[Tuple[Path, int]] = []
 
     def _lock(rel: str) -> Path:
+        """Remove every permission of one path and return it."""
         target = project_root / rel
         mode = 0o755 if target.is_dir() else 0o644
         target.chmod(0o000)

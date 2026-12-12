@@ -1,6 +1,10 @@
-project.db
 core_projects_files/
 tempCodeRunnerFile.py
 __pycache__
 data/
 demos/
+.DS_Store
+.claude
+.mypy_cache
+.pytest_cache
+.vscode

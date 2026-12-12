@@ -449,6 +449,7 @@ def test_opens_no_file(
     real_os_open = os.open
 
     def spy_open(file: Any, *args: Any, **kwargs: Any) -> Any:
+        """Record the file and open it with open."""
         if not isinstance(file, int) and os.path.isfile(file):
             opened.append(os.fspath(file))
         return real_open(file, *args, **kwargs)
@@ -456,6 +457,7 @@ def test_opens_no_file(
     def spy_os_open(
         path: Any, flags: int, *args: Any, **kwargs: Any
     ) -> int:
+        """Record the file and open it with os.open."""
         if not isinstance(path, int) and os.path.isfile(path):
             opened.append(os.fspath(path))
         return real_os_open(path, flags, *args, **kwargs)
