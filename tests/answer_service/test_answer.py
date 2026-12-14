@@ -14,9 +14,9 @@ import pytest
 from answer_doubles import (CPU_BUILD_SNIPPET, CPU_DOC,
                             CPU_REQUIREMENTS_SNIPPET, KV_DOC, PARTS_FILE,
                             PREFILLS_SNIPPET, PROCESSED_DIR, README,
-                            README_SNIPPET, SCHEDULER, SWAPPED_SNIPPET,
-                            Corpus, GeneratorState, SearchState, messages,
-                            set_active)
+                            README_SNIPPET, SCHEDULER, SEARCH_TARGET,
+                            SWAPPED_SNIPPET, Corpus, GeneratorState,
+                            SearchDouble, SearchState, messages, set_active)
 from src.logs.run_log import (RunLog)
 from src.services.answer_service import (AnswerService)
 from src.shared.defaults import (ANSWER_INSTRUCTIONS)
@@ -25,6 +25,7 @@ from src.shared.models import (
     AnswerOutput,
     MinimalAnswer,
     MinimalSource,
+    RunLogInput,
     SearchInput,
 )
 
@@ -500,6 +501,49 @@ def test_answer_before_index_loads_no_model(
     with pytest.raises(FileNotFoundError):
         AnswerService(run_log).answer(data)
     assert generator.created == 0
+
+
+def test_search_log_receives_the_search_warnings_only(
+        corpus: Corpus, generator: GeneratorState, search: SearchState,
+        run_log: RunLog, dataset_run_log: RunLog,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """definition: search_log gets the search events, run_log the rest."""
+    def build(search_run_log: RunLog) -> SearchDouble:
+        """Create a search double that warns in the log it receives."""
+        def warn() -> None:
+            """Record one warning of the search service."""
+            search_run_log.record(RunLogInput(
+                type="warning", message="search warning",
+                question_id=None))
+
+        search.during_search = warn
+        return SearchDouble(search)
+
+    monkeypatch.setattr(SEARCH_TARGET, build)
+    generator.reply = ""
+    search.sources = [corpus.source(CPU_DOC, CPU_BUILD_SNIPPET)]
+    AnswerService(run_log, dataset_run_log).answer(AnswerInput(
+        k=1, query=CPU_QUESTION, method="lexical",
+        processed_dir=PROCESSED_DIR))
+    first: List[str] = messages(run_log, "warning")
+    assert messages(dataset_run_log, "warning") == ["search warning"]
+    assert first and "search warning" not in first
+
+
+def test_search_service_gets_run_log_without_search_log(
+        generator: GeneratorState, search: SearchState,
+        run_log: RunLog, monkeypatch: pytest.MonkeyPatch) -> None:
+    """definition: without search_log the search events go to run_log."""
+    received: List[RunLog] = []
+
+    def build(search_run_log: RunLog) -> SearchDouble:
+        """Create a search double and keep the log it receives."""
+        received.append(search_run_log)
+        return SearchDouble(search)
+
+    monkeypatch.setattr(SEARCH_TARGET, build)
+    AnswerService(run_log)
+    assert len(received) == 1 and received[0] is run_log
 
 
 # Answer cache (acceptance MUST 3, constraints 13, descriptions 2)

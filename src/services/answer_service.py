@@ -60,16 +60,20 @@ class AnswerService:
     returns or writes the answers.
     """
 
-    def __init__(self, run_log: RunLog) -> None:
+    def __init__(self, run_log: RunLog,
+                 search_log: Optional[RunLog] = None) -> None:
         """Create the search service and the cache; load no model.
 
         Args:
             run_log: Receives every warning.
+            search_log: If given, receives the events of the search
+                service instead of run_log.
         """
         self._run_log: RunLog = run_log
         self._store: StoreKeeper = StoreKeeper()
         self._cache: Cache = Cache(self._store, run_log)
-        self._search: SearchService = SearchService(run_log)
+        self.search: SearchService = SearchService(
+            search_log if search_log is not None else run_log)
         self._generator: Optional[Generator] = None
 
     def answer(self, data: AnswerInput) -> AnswerOutput:
@@ -87,7 +91,7 @@ class AnswerService:
             RuntimeError: If the semantic part or the model fails.
         """
         version: Optional[str] = self._active_version(data.processed_dir)
-        found: List[MinimalSource] = self._search.search(SearchInput(
+        found: List[MinimalSource] = self.search.search(SearchInput(
             k=data.k, query=data.query, method=data.method,
             processed_dir=data.processed_dir)).sources
         usable: List[SourceText] = []

@@ -270,3 +270,24 @@ ANSWERED_MESSAGE: str = (
 RECALL_LINE: str = "Recall@{n}: {recall:.3f}"
 REPORT_PATH_MESSAGE: str = "Report: {path}"
 INTERRUPTED_MESSAGE: str = "interrupted by Ctrl+C"
+
+API_HOST: str = "127.0.0.1"
+DEFAULT_PORT: int = 1024
+MIN_PORT: int = 1024
+MAX_PORT: int = 65535
+SERVER_SEARCH_LOG_NAME: str = "server_search"
+SERVER_ANSWER_LOG_NAME: str = "server_answer"
+SERVER_HEALTH_LOG_NAME: str = "server_health"
+QUEUE_FULL_MESSAGE: str = "the answer queue is full, try again later"
+GENERATION_FAILED_MESSAGE: str = "answer generation failed: {reason}"
+SHUTTING_DOWN_MESSAGE: str = "server is shutting down"
+SECOND_INTERRUPT_MESSAGE: str = "interrupted by a second Ctrl+C"
+NO_READABLE_SOURCE_ANSWER: str = "the answer does not match any source"
+LISTENING_MESSAGE: str = "server listening on http://{host}:{port}"
+INVALID_PORT_MESSAGE: str = "port not valid: {port}"
+NOT_SERVED_MESSAGE: str = "{count} request not served"
+ANSWER_INTERRUPTED_MESSAGE: str = "answer interrupted by the user"
+SERVER_CLOSED_MESSAGE: str = "server closed"
+NO_INDEX_SUGGESTION: str = "no index found: run index"
+FAILED_VERSION_SUGGESTION: str = (
+    "{failure}; still serving the previous version; run index again")

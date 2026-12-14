@@ -1,8 +1,9 @@
 """Tests of StoreKeeper.load_version: content, memory copy and failures."""
 import os
 import shutil
+import threading
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 import numpy as np
 import pytest
@@ -414,3 +415,36 @@ def test_round_trip_at_vllm_corpus_scale(
     assert data.chunks == chunks
     assert data.bm25 == build_bm25(chunks)
     assert vectors_equal(vectors, data.vectors)
+
+
+def test_simultaneous_loads_read_the_version_once(
+        store: "StoreKeeper", processed_dir: Path,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """user decision, 2026-12-14: two threads load a new version once."""
+    saved_store(processed_dir)
+    real_reader: StoreKeeper = StoreKeeper()
+    reads: List[str] = []
+    outputs: List[LoadVersionOutput] = []
+    second_read: threading.Event = threading.Event()
+
+    def slow_read(version_dir: str, name: str) -> VersionData:
+        reads.append(name)
+        if len(reads) > 1:
+            second_read.set()
+        second_read.wait(timeout=0.5)
+        return real_reader._read_version(version_dir, name)
+
+    def load_once() -> None:
+        outputs.append(load(store, processed_dir))
+
+    monkeypatch.setattr(store, "_read_version", slow_read)
+    threads: List[threading.Thread] = [
+        threading.Thread(target=load_once) for _number in range(2)]
+    thread: threading.Thread
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert reads == ["v1_120"]
+    assert len(outputs) == 2
+    assert outputs[0].data is outputs[1].data

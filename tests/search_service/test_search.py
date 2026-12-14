@@ -5,6 +5,9 @@ vllm-0.10.1, límites de k frente a N, caché, índice ausente o roto, parte
 semántica fallida y reindexado entre búsquedas.
 """
 import re
+import threading
+import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
@@ -358,6 +361,36 @@ def test_embedder_se_crea_una_vez_en_varias_busquedas(
                   "cuda torch requirements"]:
         buscar(servicio, processed_dir, query, 1, "semantic")
     buscar(servicio, processed_dir, "fp8 quantization memory", 1, "hybrid")
+    assert embedder_contado.creados == 1
+
+
+def test_dos_hilos_a_la_vez_crean_el_embedder_una_vez(
+        processed_dir: str, indice_completo: str, run_log: RunLog,
+        embedder_contado: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """definition: dos hilos que buscan a la vez en el mismo servicio crean el Embedder una sola vez."""
+    crear: Callable[[Any], None] = embedder_contado.__init__
+
+    def crear_lento(doble: Any) -> None:
+        """Cuenta la creación y tarda, como cargar el modelo."""
+        crear(doble)
+        time.sleep(1.0)
+
+    monkeypatch.setattr(embedder_contado, "__init__", crear_lento)
+    servicio: SearchService = SearchService(run_log)
+    salida: threading.Barrier = threading.Barrier(2, timeout=10)
+
+    def buscar_a_la_vez(query: str) -> List[MinimalSource]:
+        """Espera al otro hilo y busca con semantic."""
+        salida.wait()
+        return buscar(servicio, processed_dir, query, 1, "semantic")
+
+    with ThreadPoolExecutor(max_workers=2) as hilos:
+        primero: Future[List[MinimalSource]] = hilos.submit(
+            buscar_a_la_vez, "fp8 checkpoint")
+        segundo: Future[List[MinimalSource]] = hilos.submit(
+            buscar_a_la_vez, "vllm engine scheduler")
+        assert len(primero.result()) == 1
+        assert len(segundo.result()) == 1
     assert embedder_contado.creados == 1
 
 

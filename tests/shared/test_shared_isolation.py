@@ -158,8 +158,7 @@ SHARED_CALLS: List[Tuple[str, Callable[[], Any]]] = [
     ("student_results", lambda: StudentSearchResults(
         search_results=[], k=5, processed_dir=DEFAULT_PROCESSED_DIR)),
     ("health_status", lambda: HealthStatus(
-        index_loaded=False, loaded_version=None, active_version=None,
-        action_suggest=None)),
+        index_loaded=False, action_suggest=None)),
 ]
 
 

@@ -15,12 +15,15 @@ from src.shared.defaults import (ANSWER_ZERO_MESSAGE,
                                  EMBEDDING_DIMENSION,
                                  EMPTY_QUERY_MESSAGE,
                                  INDEXED_EXTENSIONS,
+                                 INVALID_PORT_MESSAGE,
                                  LOG_TYPES,
                                  LOG_TYPE_MESSAGE,
                                  MAX_CHUNK_SIZE,
                                  MAX_CHUNK_SIZE_MESSAGE,
+                                 MAX_PORT,
                                  METHODS,
                                  METHOD_MESSAGE,
+                                 MIN_PORT,
                                  NEGATIVE_COUNT_MESSAGE)
 
 
@@ -1062,8 +1065,6 @@ class HealthStatus(BaseModel):
 
     Attributes:
         index_loaded: True if the server has an index loaded.
-        loaded_version: Index version loaded in the server, or None.
-        active_version: Active index version, or None.
         action_suggest: Action suggested to the user, or None.
     """
 
@@ -1071,8 +1072,6 @@ class HealthStatus(BaseModel):
         strict=True, extra="ignore")
 
     index_loaded: bool
-    loaded_version: str | None
-    active_version: str | None
     action_suggest: str | None
 
 
@@ -1648,3 +1647,40 @@ class EvaluationReport(BaseModel):
     student_search_results_path: str
     dataset_path: str
     date: str
+
+
+class ServerInput(BaseModel):
+    """Input of the start of the API server: the values of its command line,
+    already resolved.
+
+    Attributes:
+        port: Port asked for, from MIN_PORT to MAX_PORT.
+        log_dir: Folder of the run logs.
+        processed_dir: Processed folder that holds the index versions.
+    """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
+
+    port: int
+    log_dir: str
+    processed_dir: str
+
+    @field_validator("port", mode="before")
+    @classmethod
+    def check_port(cls, value: object) -> int:
+        """Reject a port that is not a whole number from MIN_PORT to
+        MAX_PORT.
+
+        Args:
+            value: The port as the command line gave it.
+
+        Returns:
+            The port, unchanged.
+
+        Raises:
+            ValueError: If it is not an int or is outside the range.
+        """
+        if type(value) is not int or not MIN_PORT <= value <= MAX_PORT:
+            raise ValueError(INVALID_PORT_MESSAGE.format(port=value))
+        return value

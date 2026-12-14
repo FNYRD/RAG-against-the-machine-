@@ -3,6 +3,7 @@
 import json
 import os
 import tempfile
+import threading
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
 from pydantic import ValidationError
@@ -57,6 +58,7 @@ class SearchService:
         self._store: StoreKeeper = StoreKeeper()
         self._cache: Cache = Cache(self._store, run_log)
         self._embedder: Optional["Embedder"] = None
+        self._lock: threading.Lock = threading.Lock()
 
     def search(self, data: SearchInput) -> SearchOutput:
         """Find the sources of one query.
@@ -303,13 +305,14 @@ class SearchService:
         if version.vectors is None:
             raise RuntimeError(METHOD_UNAVAILABLE_MESSAGE.format(
                 method=method, reason=loaded.failure or NO_VECTORS_REASON))
-        if self._embedder is None:
-            from src.indexing.embedder import Embedder
-            try:
-                self._embedder = Embedder()
-            except FileNotFoundError as error:
-                raise RuntimeError(METHOD_UNAVAILABLE_MESSAGE.format(
-                    method=method, reason=error)) from error
+        with self._lock:
+            if self._embedder is None:
+                from src.indexing.embedder import Embedder
+                try:
+                    self._embedder = Embedder()
+                except FileNotFoundError as error:
+                    raise RuntimeError(METHOD_UNAVAILABLE_MESSAGE.format(
+                        method=method, reason=error)) from error
         if method == "semantic":
             return SemanticRetriever(
                 version.vectors, version.chunks, self._embedder)

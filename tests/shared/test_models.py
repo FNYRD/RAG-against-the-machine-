@@ -87,8 +87,6 @@ def health_data() -> Dict[str, Any]:
     """Return the fields of a HealthStatus of a loaded index."""
     return {
         "index_loaded": True,
-        "loaded_version": "v3",
-        "active_version": "v3",
         "action_suggest": None,
     }
 
@@ -198,8 +196,7 @@ def test_minimal_answer_extends_minimal_search_results() -> None:
                                 "index_version", "method", "processed_dir",
                                 "max_chunk_size"}),
         (StudentSearchResultsAndAnswer, {"search_results", "k"}),
-        (HealthStatus, {"index_loaded", "loaded_version", "active_version",
-                        "action_suggest"}),
+        (HealthStatus, {"index_loaded", "action_suggest"}),
     ],
     ids=lambda value: model_id(value) if isinstance(value, type) else "",
 )
@@ -295,7 +292,6 @@ def test_full_student_search_results_round_trip() -> None:
                                                    True)),
         (HealthStatus, with_field(health_data, "index_loaded", "true")),
         (HealthStatus, with_field(health_data, "index_loaded", 1)),
-        (HealthStatus, with_field(health_data, "loaded_version", 3)),
     ],
     ids=lambda value: model_id(value) if isinstance(value, type) else "",
 )
@@ -315,8 +311,7 @@ def test_model_rejects_a_value_of_another_type(
                         '"last_character_index": 900}'),
         (StudentSearchResults, '{"search_results": [], "k": "5"}'),
         (StudentSearchResults, '{"search_results": [], "k": true}'),
-        (HealthStatus, '{"index_loaded": "true", "loaded_version": null, '
-                       '"active_version": null, "action_suggest": null}'),
+        (HealthStatus, '{"index_loaded": "true", "action_suggest": null}'),
     ],
     ids=lambda value: model_id(value) if isinstance(value, type) else "",
 )
@@ -661,8 +656,6 @@ def test_malformed_dataset_json_raises_validation_error(payload: str) -> None:
         (StudentSearchResults, student_results_data, "k"),
         (StudentSearchResultsAndAnswer, student_answer_data, "k"),
         (HealthStatus, health_data, "index_loaded"),
-        (HealthStatus, health_data, "loaded_version"),
-        (HealthStatus, health_data, "active_version"),
         (HealthStatus, health_data, "action_suggest"),
         (MinimalSource, source_data, "first_character_index"),
     ],
@@ -771,9 +764,7 @@ def test_health_status_accepts_all_none_when_no_index() -> None:
     """outputs: HealthStatus fields may be None but are required."""
     status = HealthStatus(
         index_loaded=False,
-        loaded_version=None,
-        active_version=None,
-        action_suggest="Run: uv run python -m src index",
+        action_suggest=None,
     )
     assert status.index_loaded is False
-    assert status.loaded_version is None
+    assert status.action_suggest is None

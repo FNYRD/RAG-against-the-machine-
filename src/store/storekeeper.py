@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import threading
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -36,6 +37,7 @@ class StoreKeeper:
         """
         self._loaded: Dict[str, VersionData] = {}
         self._failed: Dict[str, Tuple[str, str]] = {}
+        self._lock: threading.Lock = threading.Lock()
 
     def active_version(self, data: ActiveVersionInput) -> ActiveVersionOutput:
         """Read the name of the active version from the pointer file.
@@ -63,7 +65,18 @@ class StoreKeeper:
             (or None) with the reason when the active one cannot be
             loaded; None and no failure when there is no index.
         """
-        folder: str = data.processed_dir
+        with self._lock:
+            return self._load_version(data.processed_dir)
+
+    def _load_version(self, folder: str) -> LoadVersionOutput:
+        """Do the work of load_version, with the lock already held.
+
+        Args:
+            folder: The processed folder to load from.
+
+        Returns:
+            The same as load_version.
+        """
         old: Optional[VersionData] = self._loaded.get(folder)
         try:
             name: Optional[str] = self._read_pointer(folder)
