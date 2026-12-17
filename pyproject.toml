@@ -22,3 +22,10 @@ dependencies = [
 
 # [project.scripts]
 # rag-against-the-machine = "rag_against_the_machine:main"
+
+[tool.mypy]
+exclude = ["^data/", "^demos/", "^core_projects_files/"]
+
+[[tool.mypy.overrides]]
+module = ["fire", "fire.*", "tqdm", "tqdm.*"]
+ignore_missing_imports = true

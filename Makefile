@@ -1,0 +1,25 @@
+.PHONY: install run debug server clean lint lint-strict
+
+install:
+	uv sync
+	uv run python -c "from sentence_transformers import SentenceTransformer; from transformers import AutoModelForCausalLM, AutoTokenizer; from src.shared.defaults import EMBEDDING_MODEL, GENERATION_MODEL; SentenceTransformer(EMBEDDING_MODEL); AutoTokenizer.from_pretrained(GENERATION_MODEL); AutoModelForCausalLM.from_pretrained(GENERATION_MODEL)"
+
+run:
+	uv run python -m src $(SERVICE)
+
+debug:
+	uv run python -m pdb -m src $(SERVICE)
+
+server:
+	uv run python -m src.api.server $(if $(PORT),--port $(PORT),)
+
+clean:
+	find . -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache \) -not -path "./.venv/*" -prune -exec rm -rf {} +
+
+lint:
+	uv run flake8 .
+	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+
+lint-strict:
+	uv run flake8 .
+	uv run mypy . --strict
