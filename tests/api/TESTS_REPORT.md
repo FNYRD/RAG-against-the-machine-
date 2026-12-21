@@ -1,0 +1,121 @@
+# api server
+## Probado
+### test_api_routes.py
+- test_create_app_returns_fastapi_app (outputs: create_app; constraints 6): create_app devuelve una app FastAPI.
+- test_unknown_route_is_not_served (acceptance MUST 1): una ruta que no existe (/index) responde 404.
+- test_post_on_search_is_not_served (acceptance MUST 1): POST en /search responde 405.
+- test_post_on_answer_is_not_served (acceptance MUST 1): POST en /answer responde 405.
+- test_docs_page_is_not_served (acceptance MUST 1): /docs responde 404.
+- test_openapi_schema_is_not_served (acceptance MUST 1): /openapi.json responde 404.
+- test_redoc_page_is_not_served (acceptance MUST 1): /redoc responde 404.
+- test_search_returns_only_model_fields (acceptance MUST 1; constraints 5): /search responde 200 solo con los campos de MinimalSearchResults.
+- test_search_returns_sources_of_service_in_ranking_order (descriptions 1): /search devuelve las fuentes del servicio en el mismo orden de ranking.
+- test_search_echoes_question (outputs: GET /search): el campo question es la query enviada.
+- test_search_question_id_is_a_uuid (outputs: GET /search): question_id es un uuid válido.
+- test_search_question_id_is_new_on_repeated_request (outputs: GET /search): la misma query dos veces da dos question_id distintos.
+- test_search_method_defaults_to_lexical (acceptance MUST 1): sin method, el servicio recibe lexical.
+- test_search_passes_query_k_and_method (definition: processes): el servicio recibe la query, k y method de la URL.
+- test_search_passes_given_processed_dir (prohibitions 3): el servicio recibe la carpeta processed dada a create_app.
+- test_search_keeps_special_characters_of_query (descriptions 3): una query con &, #, + y acentos llega intacta al servicio y a la respuesta.
+- test_search_k_zero_gives_empty_list (acceptance MUST 1): k = 0 en /search responde 200 con la lista vacía.
+- test_search_k_above_indexed_chunks_returns_all (outputs de block 14): con k mayor que los chunks indexados devuelve todas las fuentes.
+- test_search_uses_search_service_of_answer_service (acceptance MUST 4; prohibitions MUST NOT 3): /search usa el servicio de búsqueda del AnswerService.
+- test_search_missing_query_is_422 (acceptance MUST 2): sin query responde 422.
+- test_search_missing_k_is_422 (acceptance MUST 2): sin k responde 422.
+- test_search_k_not_a_number_is_422 (acceptance MUST 2): k = "five" responde 422.
+- test_search_k_decimal_is_422 (acceptance MUST 2): k = 2.5 responde 422.
+- test_search_k_empty_value_is_422 (acceptance MUST 2): k sin valor responde 422.
+- test_search_422_detail_names_missing_query (outputs: errors): el 422 sin query nombra query en el loc del detail.
+- test_search_negative_k_is_400_with_cli_message (acceptance MUST 2): k = -1 responde 400 con "k must be >= 0".
+- test_search_blank_query_is_400_with_cli_message (acceptance MUST 2): una query en blanco responde 400 con "query must not be empty".
+- test_search_empty_query_is_400 (acceptance MUST 2): query vacía presente responde 400, no 422.
+- test_search_unknown_method_is_400_with_cli_message (acceptance MUST 2): method bm25 responde 400 con el mensaje de la CLI.
+- test_search_method_in_capitals_is_400 (acceptance MUST 2): method Lexical en mayúscula responde 400.
+- test_search_no_indexed_term_is_400 (acceptance MUST 2): sin término indexado responde 400 con el mensaje del servicio.
+- test_search_without_index_is_503_run_index_first (acceptance MUST 2): sin índice responde 503 "run index first".
+- test_search_semantic_part_missing_is_503_with_message (acceptance MUST 2): parte semántica no disponible responde 503 con el mensaje del servicio.
+- test_search_unexpected_failure_is_500 (acceptance MUST 2): un fallo inesperado responde 500 "something went wrong, sorry".
+- test_search_500_has_no_traceback (prohibitions MUST NOT 2; prohibitions 5): el cuerpo del 500 no contiene traceback.
+- test_search_500_recorded_in_answer_log (acceptance MUST 2): el 500 de /search se registra como error en server_answer con clase y texto.
+- test_search_keeps_serving_after_500 (acceptance MUST 2): tras un 500 la siguiente /search responde 200.
+- test_search_client_errors_are_not_recorded (acceptance MUST 2): 503, 400 y 422 de /search no se registran en ningún log.
+- test_answer_returns_only_model_fields (acceptance MUST 1; constraints 5): /answer responde 200 solo con los campos de MinimalAnswer.
+- test_answer_returns_sources_and_text_of_service (descriptions 1): /answer devuelve las fuentes y el texto del servicio.
+- test_answer_question_id_is_new_on_repeated_request (acceptance MUST 1): la misma pregunta dos veces da dos question_id distintos.
+- test_answer_passes_query_k_method_and_processed_dir (definition: processes): el servicio recibe query, k, method y la carpeta processed.
+- test_answer_method_defaults_to_lexical (acceptance MUST 1): sin method, /answer usa lexical.
+- test_answer_without_readable_source_gives_fixed_answer (acceptance MUST 1): sin fuentes legibles la respuesta es "the answer does not match any source".
+- test_answer_without_readable_source_has_no_sources (outputs: GET /answer): sin fuentes legibles retrieved_sources es una lista vacía.
+- test_answer_empty_generation_with_sources_stays_empty (outputs de block 15): con fuentes y respuesta generada vacía la respuesta sigue vacía.
+- test_answer_k_zero_is_400_with_cli_message (acceptance MUST 2): k = 0 en /answer responde 400 con "k must be >= 1 for answer".
+- test_answer_k_zero_never_reaches_model (acceptance MUST 2): k = 0 en /answer no llama al servicio.
+- test_answer_negative_k_is_400_with_cli_message (acceptance MUST 2): k negativo en /answer responde 400 con "k must be >= 0".
+- test_answer_blank_query_is_400_with_cli_message (acceptance MUST 2): una query de tabuladores y saltos de línea responde 400.
+- test_answer_unknown_method_is_400_with_cli_message (acceptance MUST 2): method dense responde 400 con el mensaje de la CLI.
+- test_answer_missing_k_is_422 (acceptance MUST 2): sin k /answer responde 422.
+- test_answer_k_wrong_type_is_422_naming_k (outputs: errors): k = "three" responde 422 y nombra k en el loc del detail.
+- test_answer_no_indexed_term_is_400 (acceptance MUST 2): sin término indexado /answer responde 400.
+- test_answer_without_index_is_503_run_index_first (acceptance MUST 2): sin índice /answer responde 503 "run index first".
+- test_answer_model_not_loadable_is_503_with_message (acceptance MUST 2): modelo de generación no cargable responde 503 con su mensaje.
+- test_answer_hybrid_part_missing_is_503_with_message (acceptance MUST 2): parte semántica de hybrid no disponible responde 503 con su mensaje.
+- test_answer_unexpected_failure_is_500 (acceptance MUST 2): un fallo inesperado en /answer responde 500 "something went wrong, sorry".
+- test_answer_500_recorded_in_answer_log (acceptance MUST 2): el 500 de /answer se registra como error en server_answer.
+- test_answer_keeps_serving_after_500 (acceptance MUST 2; MUST 3): tras un 500 el lock queda libre y la siguiente /answer responde 200.
+- test_answer_keeps_serving_after_503 (acceptance MUST 2; MUST 3): tras un 503 el lock queda libre y la siguiente /answer responde 200.
+- test_answer_client_errors_are_not_recorded (acceptance MUST 2): 503, 400 y 422 de /answer no se registran en ningún log.
+- test_second_answer_waits_for_the_first (acceptance MUST 3): una segunda /answer no entra al servicio mientras la primera sigue en curso.
+- test_waiting_answer_is_served_after_the_first (acceptance MUST 3): las dos /answer simultáneas terminan con 200.
+- test_search_answers_while_answer_in_progress (acceptance MUST 3): /search responde 200 mientras una /answer está en curso.
+- test_health_answers_while_answer_in_progress (acceptance MUST 3): /health responde 200 mientras una /answer está en curso.
+- test_health_with_index_loaded (outputs: GET /health): con índice cargado responde index_loaded true y action_suggest null.
+- test_health_without_index_is_200_with_action (outputs: GET /health): sin índice responde 200 con index_loaded false y "no index found: run index".
+- test_health_failed_version_keeps_previous (acceptance MUST 4): una versión fallida con anterior en memoria añade "still serving the previous version; run index again".
+- test_health_failed_version_without_previous (acceptance MUST 4): una versión fallida sin anterior da index_loaded false y el fallo con "; run index again".
+- test_health_records_failure_warning_on_every_request (acceptance MUST 2): cada /health con fallo registra un warning en server_health.
+- test_health_without_failure_records_nothing (acceptance MUST 2): /health sin fallo no registra nada.
+- test_health_asks_service_with_given_processed_dir (definition: processes; prohibitions 3): /health consulta al servicio con la carpeta processed dada.
+- test_health_comes_from_service_not_from_disk (prohibitions MUST NOT 3): el estado de /health sale del servicio y no del disco.
+- test_health_unexpected_failure_is_500 (acceptance MUST 2): un fallo inesperado en /health responde 500.
+- test_health_500_recorded_in_answer_log (definition: processes): el 500 de /health se registra como error en server_answer.
+- test_requests_do_not_change_processed_folder (prohibitions MUST NOT 4): /search, /answer y /health no cambian la carpeta processed.
+### test_api_server.py
+- test_reserve_port_returns_socket_on_free_port (outputs: reserve_port): con el puerto libre devuelve un socket en ese puerto.
+- test_reserve_port_binds_only_loopback (prohibitions MUST NOT 1; prohibitions 6): el socket reservado está en 127.0.0.1.
+- test_reserve_port_skips_busy_port (acceptance MUST 1): con el puerto ocupado reserva uno mayor.
+- test_reserve_port_keeps_socket_open (outputs: reserve_port): el puerto reservado sigue tomado para otro programa.
+- test_reserve_port_last_port_busy_gives_none (outputs: reserve_port): con 65535 ocupado devuelve None.
+- test_reserve_port_all_ports_to_the_end_busy_gives_none (definition: receives): con todos los puertos hasta 65535 ocupados devuelve None.
+- test_reserve_port_accepts_lowest_valid_port (definition: receives): desde 1024 reserva un puerto de 1024 o más.
+- test_reserve_port_reuses_port_just_closed (acceptance MUST 1): un puerto cuya última conexión cerró el servidor se reserva de nuevo.
+- test_reserve_port_leaks_no_socket_of_busy_ports (constraints 16): al saltar puertos ocupados solo queda abierto el socket devuelto.
+- test_invalid_port_exits_with_code_1 (acceptance MUST 1): con puertos abc, 70000, 1023, 65536 y 1024.5 sale con código 1.
+- test_invalid_port_shows_error_line (acceptance MUST 1): con esos puertos muestra una línea "error: <causa>".
+- test_invalid_port_has_no_traceback (prohibitions MUST NOT 2; prohibitions 5): con esos puertos no imprime traceback.
+- test_invalid_port_error_line_is_on_stderr (outputs: run logs): el error de puerto no válido sale por stderr.
+- test_no_free_port_shows_error (definition: receives): sin puerto libre muestra "error: no free port".
+- test_no_free_port_exits_with_code_1 (outputs: main): sin puerto libre sale con código 1.
+- test_busy_port_starts_on_next_port_and_shows_it (acceptance MUST 1): con el puerto ocupado arranca en uno mayor y lo muestra.
+- test_shown_port_answers_health (acceptance MUST 1): el puerto mostrado responde /health con 200.
+- test_restart_on_same_port_after_ctrl_c (acceptance MUST 1): tras Ctrl+C y reinicio con el mismo --port arranca en ese puerto.
+- test_health_without_index_on_started_server (outputs: GET /health; constraints 6; constraints 18): el servidor real sin índice responde /health 200 con index_loaded false, sin GPU.
+- test_search_without_index_on_started_server (acceptance MUST 2): el servidor real sin índice responde /search 503 "run index first".
+- test_nothing_recorded_at_start_without_index (definition: processes): sin índice no se crea ningún log server_* al arrancar.
+- test_start_recorded_in_given_log_dir (outputs: run logs; prohibitions 3): el arranque se registra en launch_server dentro del --log_dir dado.
+- test_writes_no_file_with_host_and_port (prohibitions MUST NOT 5): solo se escriben logs .jsonl en el --log_dir, ningún archivo con host y puerto.
+- test_server_listens_only_on_loopback (prohibitions MUST NOT 1; prohibitions 6): lsof muestra al servidor escuchando solo en 127.0.0.1.
+- test_ctrl_c_idle_prints_only_server_closed (definition: processes): Ctrl+C sin peticiones solo imprime "server closed" en stdout.
+- test_ctrl_c_idle_exits_with_code_0 (outputs: main): Ctrl+C sin peticiones termina con código 0.
+- test_ctrl_c_idle_has_no_traceback (acceptance MUST 5; prohibitions MUST NOT 2): Ctrl+C sin peticiones no imprime traceback.
+- test_ctrl_c_finishes_request_in_progress (acceptance MUST 5): Ctrl+C durante una /answer lenta deja terminarla con 200.
+- test_ctrl_c_prints_server_closed_after_request (acceptance MUST 5): "server closed" se imprime después de terminar la /answer en curso.
+- test_ctrl_c_during_request_has_no_traceback (acceptance MUST 5; prohibitions MUST NOT 2): Ctrl+C durante una petición no imprime traceback.
+
+## TESTS:
+### 1. `reserve_port` no puede reusar un puerto que el servidor acaba de cerrar
+- Línea que lo rompe: src/api/server.py:73 → `reserved.bind((API_HOST, candidate))`
+- Por qué: el socket se crea sin la opción `SO_REUSEADDR`. Un puerto cerrado hace poco queda en estado `TIME_WAIT`, el `bind` falla con `OSError` y `reserve_port` lo toma como puerto ocupado y prueba el siguiente número.
+- Tests que fallan:
+  - test_reserve_port_reuses_port_just_closed (acceptance MUST 1): un puerto cuya última conexión cerró el servidor debe estar libre. `reserve_port` fue llamado con el puerto de `free_port` → devolvió un socket del puerto siguiente (`assert 55651 == 55650`).
+  - test_restart_on_same_port_after_ctrl_c (acceptance MUST 1): el servidor reiniciado con el mismo `--port` tras Ctrl+C debe conservar ese puerto. Se arrancó `python -m src.api.server --port 55658` tras parar uno anterior en ese puerto → muestra `server listening on http://127.0.0.1:55660` (`assert 55660 == 55658`).
+
+Resuelto: todos los tests pasan (2026-12-18).

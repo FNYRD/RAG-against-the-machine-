@@ -24,8 +24,25 @@ dependencies = [
 # rag-against-the-machine = "rag_against_the_machine:main"
 
 [tool.mypy]
-exclude = ["^data/", "^demos/", "^core_projects_files/"]
+exclude = ["^data/", "^demos/", "^core_projects_files/", "^tests/"]
 
 [[tool.mypy.overrides]]
 module = ["fire", "fire.*", "tqdm", "tqdm.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["src.__main__", "src.api.server"]
+disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+module = ["src.indexing.embedder"]
+disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+module = ["huggingface_hub.*"]
+implicit_reexport = true
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+]

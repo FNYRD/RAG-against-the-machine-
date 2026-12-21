@@ -1,0 +1,259 @@
+@import "@fontsource-variable/sora";
+@import "@fontsource-variable/inter";
+
+@property --angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+:root {
+    --bg: #0a0a0a;
+    --card: #111111;
+    --border: #242424;
+    --border-hover: #333333;
+    --text: #ededed;
+    --text-secondary: #a1a1a1;
+    --text-muted: #6e6e6e;
+    --good: #4ade80;
+    --bad: #f87171;
+    --radius: 16px;
+    --font-title: "Sora Variable", system-ui, sans-serif;
+    --font-text: "Inter Variable", system-ui, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--bg);
+    background-image: url("/bg_rag.png");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    margin: 0;
+    color: var(--text);
+    font-family: var(--font-text);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+#root {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+}
+
+.intro {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: #000000;
+    opacity: 1;
+    transition: opacity 4s ease;
+}
+
+.intro.fading {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.intro video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.skip {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    min-height: 44px;
+    padding: 0 20px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.skip:hover {
+    border-color: var(--border-hover);
+    background: rgba(255, 255, 255, 0.08);}
+
+.bubble::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--angle), transparent 0 75%, var(--text) 100%);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: beam 3s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes beam {
+    to {
+        --angle: 360deg;
+    }
+}
+
+.bubble {
+    position: relative;
+    padding: 12px 16px;
+    background: rgba(0, 0, 0, 0.4);
+    color: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.loading {
+    display: flex;
+    gap: 6px;
+    width: fit-content;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text);
+    animation: blink 1.2s ease-in-out infinite;
+}
+
+.dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes blink {
+    0%, 60%, 100% {
+        opacity: 0.2;
+    }
+    30% {
+        opacity: 1;
+    }
+}
+
+.message {
+    overflow-wrap: anywhere;
+}
+
+.message p {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.message summary {
+    min-height: 44px;
+    padding-top: 14px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.message ul {
+    margin: 0;
+    padding-left: 16px;
+    color: var(--text-secondary);
+}
+
+.chat {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 70vw;
+    min-width: min(100%, 360px);
+    height: 70vh;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9);
+    backdrop-filter: blur(2px);
+}
+
+.chat-top,
+.methods,
+.composer,
+.k {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chat-top {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.methods {
+    margin-left: auto;
+}
+
+.k .field {
+    width: 64px;
+}
+
+.messages {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 2px;
+    overflow-y: auto;
+}
+
+.messages > * {
+    flex-shrink: 0;
+}
+
+.composer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.composer .field {
+    flex: 1 1 260px;
+}
+
+.field,
+.control {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.4);
+    color: #ffffff;
+    font: inherit;
+}
+
+.field {
+    min-width: 0;
+}
+
+.control {
+    font-family: var(--font-title);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.control:hover {
+    border-color: var(--border-hover);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.control.chosen {
+    background: var(--text);
+    color: var(--bg);
+}

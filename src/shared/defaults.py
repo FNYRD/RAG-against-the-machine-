@@ -250,6 +250,7 @@ SEARCH_SAVE_DIR: str = "data/output/search_results/search"
 SEARCH_FILE_NAME: str = "search_{stamp}{tail}.json"
 BACKGROUND_COMMAND: str = "_embed"
 EMBED_LOG_NAME: str = "embed"
+VECTORS_READY_MESSAGE: str = "vectors ready for {version}"
 INDEX_DONE_MESSAGE: str = (
     "Ingestion complete! Indexed {chunks} chunks under {processed_dir} "
     "(version {version}: {reprocessed} files reprocessed, {copied} copied)")
@@ -272,6 +273,7 @@ REPORT_PATH_MESSAGE: str = "Report: {path}"
 INTERRUPTED_MESSAGE: str = "interrupted by Ctrl+C"
 
 API_HOST: str = "127.0.0.1"
+CHAT_ORIGIN: str = "http://localhost:5173"
 DEFAULT_PORT: int = 1024
 MIN_PORT: int = 1024
 MAX_PORT: int = 65535

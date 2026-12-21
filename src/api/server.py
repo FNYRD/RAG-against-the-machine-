@@ -70,6 +70,9 @@ def reserve_port(port: int) -> Optional[socket.socket]:
         reserved: socket.socket = socket.socket(
             socket.AF_INET, socket.SOCK_STREAM)
         try:
+            reserved.setsockopt(socket.SOL_SOCKET,
+                                socket.SO_REUSEADDR,
+                                1)
             reserved.bind((API_HOST, candidate))
         except OSError:
             reserved.close()

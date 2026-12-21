@@ -8,3 +8,5 @@ demos/
 .mypy_cache
 .pytest_cache
 .vscode
+frontend/node_modules/
+frontend/dist/

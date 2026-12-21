@@ -1,4 +1,4 @@
-.PHONY: install run debug server clean lint lint-strict
+.PHONY: install run debug server clean lint lint-strict index
 
 install:
 	uv sync
@@ -7,6 +7,9 @@ install:
 run:
 	uv run python -m src $(SERVICE)
 
+index:
+	uv run python -m src index
+
 debug:
 	uv run python -m pdb -m src $(SERVICE)
 
@@ -14,7 +17,7 @@ server:
 	uv run python -m src.api.server $(if $(PORT),--port $(PORT),)
 
 clean:
-	find . -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache \) -not -path "./.venv/*" -prune -exec rm -rf {} +
+	find . -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache -o -path ./logs \) -not -path "./.venv/*" -prune -exec rm -rf {} +
 
 lint:
 	uv run flake8 .

@@ -25,7 +25,7 @@ try:
         RECALL_LINE, REPORT_PATH_MESSAGE, SAVE_DIRECTORY_MESSAGE,
         SAVED_ANSWERS_MESSAGE, SAVED_SEARCH_MESSAGE, SEARCH_FILE_NAME,
         SEARCH_SAVE_DIR, SEARCHED_MESSAGE, SERVER_NOTICE_MESSAGE,
-        SKIPPED_FILE_MESSAGE)
+        SKIPPED_FILE_MESSAGE, VECTORS_READY_MESSAGE)
     from src.shared.models import (
         AnswerDatasetInput, AnswerDatasetOutput, AnswerInput, AnswerOutput,
         BackgroundInput, EvaluateInput, EvaluateOutput, IndexInput,
@@ -419,9 +419,9 @@ class Cli:
             print(RECALL_LINE.format(n=n, recall=recall))
         print(REPORT_PATH_MESSAGE.format(path=done.report_path))
 
-    @staticmethod
-    def _add_vectors(processed_dir: str, version: str) -> None:
-        """Run the work of the background process.
+    def _add_vectors(self, processed_dir: str, version: str) -> None:
+        """Run the work of the background process and record that the
+        vectors are ready.
 
         Args:
             processed_dir: Folder of the index.
@@ -430,6 +430,8 @@ class Cli:
         from src.indexing.index_builder import IndexBuilder
         IndexBuilder().run_background(BackgroundInput(
             processed_dir=processed_dir, version=version))
+        self._record(LOG_FINAL_TYPE,
+                     VECTORS_READY_MESSAGE.format(version=version))
 
 
 def _error_text(error: Exception) -> str:

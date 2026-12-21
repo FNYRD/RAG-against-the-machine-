@@ -1,0 +1,2 @@
+{"time": "2026-12-18_08-59-42", "type": "final", "message": "Ingestion complete! Indexed 65638 chunks under data/processed (version v1_2000: 1847 files reprocessed, 0 copied)", "question_id": null}
+{"time": "2026-12-18_08-59-42", "type": "info", "message": "if the API server is running, it will load v1_2000 on its next request", "question_id": null}

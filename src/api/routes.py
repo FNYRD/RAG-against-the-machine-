@@ -5,13 +5,15 @@ import uuid
 from typing import TYPE_CHECKING, Optional
 
 from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
 from src.logs.run_log import RunLog
-from src.shared.defaults import (DEFAULT_METHOD, FAILED_VERSION_SUGGESTION,
+from src.shared.defaults import (CHAT_ORIGIN, DEFAULT_METHOD,
+                                 FAILED_VERSION_SUGGESTION,
                                  INTERNAL_ERROR_MESSAGE, LOG_ERROR_TYPE,
                                  LOG_WARNING_TYPE, NO_INDEX_SUGGESTION,
                                  NO_PREVIOUS_VERSION_SUGGESTION,
@@ -71,7 +73,9 @@ def create_app(service: "AnswerService", health_log: RunLog,
         The app, ready to be served.
     """
     answer_lock: threading.Lock = threading.Lock()
-    app: FastAPI = FastAPI()
+    app: FastAPI = FastAPI(docs_url=None,
+                           redoc_url=None,
+                           openapi_url=None)
 
     @app.middleware("http")
     async def unexpected_error(
@@ -156,4 +160,5 @@ def create_app(service: "AnswerService", health_log: RunLog,
                 update={"answer": NO_READABLE_SOURCE_ANSWER})
         return result
 
+    app.add_middleware(CORSMiddleware, allow_origins=[CHAT_ORIGIN])
     return app

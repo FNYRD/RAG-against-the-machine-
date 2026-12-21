@@ -128,6 +128,12 @@
 - delivers: to the client, the HTTP response with its status and its model (MinimalSearchResults, MinimalAnswer or HealthStatus, spec point 4.9); to block 9 logs, each warning and error
 - depends on: block 1 shared, block 9 logs, block 14 search service and block 15 answer service; not block 7 storekeeper (block 14 asks it)
 
+### Block 19: docker front
+- receives: from the user, in a browser, the clicks on a React frontend (Vite, folder frontend/): a menu with the three options answer, search and health, and the query, k and method of each one (user decision, 2026-12-19); from block 18 api server, over HTTP on 127.0.0.1, the responses of GET /search, GET /answer and GET /health
+- processes: phase 1 (user decision, 2026-12-19): the frontend plays the intro video, fades it out and fades the menu in; phase 2 is decided after phase 1 is understood and built; the frontend calls /search, /answer and /health and shows what they return; a Docker setup with the minimum needed runs the api server and the frontend, with the port published only on the host 127.0.0.1 (pending 8); the stop is managed by Docker: docker stop sends SIGTERM and a stop grace period longer than the longest /answer lets the answer in progress finish, with no uvicorn CancelledError traceback (pending 193)
+- delivers: to the user, the frontend and the dockerized app
+- depends on: block 18 api server
+
 ## Diagram (Mermaid)
 
 ```mermaid
@@ -190,6 +196,8 @@ flowchart LR
     apiserver --> logsblock
     apiserver --> searchsvc
     apiserver --> answersvc
+    dockerfront[docker front: React frontend and Docker setup for the api server]
+    dockerfront --> apiserver
     cacheblock[cache: stores and returns query results per index version]
     cacheblock --> shared
     cacheblock --> storekeeper

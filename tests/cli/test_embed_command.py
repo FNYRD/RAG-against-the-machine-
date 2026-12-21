@@ -43,12 +43,13 @@ def test_embed_calls_run_background_with_its_version(
     assert (data.processed_dir, data.version) == ("data/processed", VERSION)
 
 
-def test_embed_prints_nothing_on_success(
+def test_embed_records_vectors_ready_on_success(
     cli: CliRunner, spies: Spies
 ) -> None:
-    """outputs: _embed prints nothing on success."""
+    """outputs: _embed records only the final line "vectors ready for
+    <version>" on success, and prints nothing on stderr."""
     run: CliRun = cli.run(*EMBED_ARGS)
-    assert (run.out, run.err) == ("", "")
+    assert (run.out, run.err) == ("vectors ready for " + VERSION + "\n", "")
 
 
 def test_embed_exits_zero_on_success(cli: CliRunner, spies: Spies) -> None:
