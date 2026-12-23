@@ -296,6 +296,48 @@
   - **Decidido en la spec:** nada generado en el repo: data/, logs/, caché, pesos y project.db fuera; solo se evalúa lo que está en el repositorio.
   - **Abierto:** nada propio de este concepto.
 
+### 29. Python modules, sys.path and python -m (how imports find the src folder)
+
+- **Nivel:** partial
+- **Lo que DEBES saber explicar** (en general, sin detalles del proyecto):
+  - **Qué es:** módulos, paquetes, la lista sys.path y la opción python -m.
+  - **Qué problema resuelve:** que un import encuentre el código, se arranque como se arranque.
+  - **Cómo funciona:** Python busca cada import en las carpetas de sys.path, en orden. Con python ruta/archivo.py añade la carpeta del archivo. Con python -m paquete.modulo añade la carpeta actual.
+  - **Opciones y compromisos:** ejecutar por ruta, ejecutar con -m, cambiar PYTHONPATH o instalar el paquete.
+- **Cómo se aplica aquí** (solo informativo, no se evalúa):
+  - **Para qué se usa:** el contenedor de la API arranca con python -m src.api.server, para que funcionen los imports que empiezan por src.
+  - **Requisitos que lo tocan:** la CLI se ejecuta como uv run python -m src.
+  - **Decidido en la spec:** la CLI se invoca con python -m src.
+  - **Abierto:** nada propio de este concepto.
+
+### 30. Docker images, layers and containers
+
+- **Nivel:** partial
+- **Lo que DEBES saber explicar** (en general, sin detalles del proyecto):
+  - **Qué es:** una imagen es una plantilla con el programa y sus dependencias. Un contenedor es una ejecución de esa imagen.
+  - **Qué problema resuelve:** que el programa corra igual en cualquier máquina.
+  - **Cómo funciona:** el Dockerfile crea la imagen por capas. Docker reutiliza las capas que no cambian. Los puertos se publican y los datos se copian o se montan.
+  - **Opciones y compromisos:** orden de las instrucciones, tamaño de la imagen, builds en varias etapas, copiar o montar datos, un contenedor o varios con compose.
+- **Cómo se aplica aquí** (solo informativo, no se evalúa):
+  - **Para qué se usa:** forma opcional de ejecutar la API HTTP y la página.
+  - **Requisitos que lo tocan:** la API solo se alcanza desde 127.0.0.1 de la máquina. El evaluador solo ejecuta uv sync, así que Docker nunca puede ser obligatorio.
+  - **Decidido en la spec:** si se añade Docker, la regla del Makefile arranca Docker y Docker arranca el servidor.
+  - **Abierto:** el archivo compose y la parada ordenada del servidor (fase Docker y frontend).
+
+### 31. nginx web server (serving static files)
+
+- **Nivel:** partial
+- **Lo que DEBES saber explicar** (en general, sin detalles del proyecto):
+  - **Qué es:** un servidor web.
+  - **Qué problema resuelve:** entregar al navegador los archivos de una página ya construida.
+  - **Cómo funciona:** recibe una petición HTTP, busca el archivo en su carpeta raíz y lo devuelve. Su configuración define puertos y rutas.
+  - **Opciones y compromisos:** nginx frente al servidor de desarrollo o a servir los archivos desde la API. También puede reenviar peticiones a otro servidor (proxy).
+- **Cómo se aplica aquí** (solo informativo, no se evalúa):
+  - **Para qué se usa:** sirve la página construida desde su contenedor.
+  - **Requisitos que lo tocan:** el frontend es opcional y va con Docker.
+  - **Decidido en la spec:** nada.
+  - **Abierto:** cómo habla la página con la API (fase Docker y frontend).
+
 ---
 
 ## (c) Spec completa
@@ -565,3 +607,6 @@ Revisa estas URLs y dáselas a NotebookLM como fuente de referencia.
 18. numpy: https://numpy.org/doc/stable/
 19. logging, stderr and exit codes: logging — https://docs.python.org/3/library/logging.html ; sys.exit — https://docs.python.org/3/library/sys.html#sys.exit
 20. git and .gitignore: https://git-scm.com/doc ; https://git-scm.com/docs/gitignore
+21. Python modules, sys.path and python -m: https://docs.python.org/3/tutorial/modules.html ; https://docs.python.org/3/library/sys_path_init.html
+22. Docker images, layers and containers: https://docs.docker.com/get-started/ ; https://docs.docker.com/build/cache/
+23. nginx: https://nginx.org/en/docs/beginners_guide.html

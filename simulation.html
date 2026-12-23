@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG against the machine</title>
+<meta name="claude:search" content="2D simulation of an automatic factory that explains a RAG. On the left, a chat where you pick a question and a search method; the question travels as an envelope along a production line with BM25, embeddings, mixer, prompt and robot machines, and the answer returns to the chat. A panel details each step with tables, bars and an embeddings map.">
+<style>
+:root{--bg:#171a21;--card:#232733;--line:#363c4d;--txt:#e9e7e1;--mut:#9aa1b2;--a:#f2b134;--b:#5fa8d3;--c:#7fd18b;--r:#e0675f}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 10px;height:100dvh;overflow:hidden}
+h1{margin:0;font-size:18px;flex:none}
+.main{display:flex;gap:14px;width:min(100%,2200px);flex:1;min-height:0;align-items:stretch}
+#chat{width:clamp(340px,28vw,620px);align-self:stretch;position:relative;flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#chatin{position:absolute;inset:0;display:flex;flex-direction:column}
+.chead{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;font-weight:700}
+.chead i{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+#msgs{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:90%;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.4}
+.m.u{align-self:flex-end;background:#3b6fd1;border-bottom-right-radius:3px}
+.m.b{align-self:flex-start;background:#2f3445;border-bottom-left-radius:3px}
+.m.b.ok{background:#1f3a29}.m.b.no{background:#3d2424}
+.m .fb{display:block;font-size:12px;color:var(--mut);margin-top:6px}
+.dots i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--mut);animation:d 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes d{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.cfoot{border-top:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:6px}
+.cfoot small{color:var(--mut)}
+.seg{display:flex;gap:4px}
+.seg button{flex:1;background:#2b3040;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px 2px;font-size:12px;cursor:pointer}
+.seg button.on{background:var(--a);color:#222;border-color:var(--a);font-weight:700}
+.qb{background:#2b3040;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 10px;text-align:left;cursor:pointer;font-size:13px}
+.qb:hover:not(:disabled){border-color:var(--a)}
+.qb:disabled,.seg button:disabled{opacity:.45;cursor:not-allowed}
+table.resX{border-collapse:collapse;font-size:12px;width:100%;text-align:center}
+table.res td,table.res th{border:1px solid var(--line);padding:3px}
+table.res th{color:var(--mut);font-weight:600}
+.ctlr{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:13px}.ctlr button,.ctlr #spd button{background:#2b3040;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px}.ctlr button.on{background:var(--a);color:#222;border-color:var(--a);font-weight:700}
+.mcard{display:flex;gap:12px;align-items:center;flex-wrap:nowrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.mcard .seg{min-width:250px;flex:none}.mcard b{white-space:nowrap}.mcard .seg button{padding:6px 12px;font-size:13px}.mcard #mdesc{font-size:12px;flex:1;min-width:0;line-height:1.3}.ctlr{flex:none;white-space:nowrap}
+.right{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+canvas{display:block;margin:0 auto;flex:none;width:auto;height:auto;max-width:100%;max-height:42dvh;aspect-ratio:720/186;background:#2b2e38;border:3px solid #444a5a;border-radius:8px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.ctl button{background:#2b3040;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px}
+.ctl button.arrow{font-size:15px;font-weight:700;padding:6px 14px;border-color:var(--a)}.ctl button:disabled{opacity:.35;cursor:not-allowed}
+.ctl button.on{background:var(--a);color:#222;border-color:var(--a);font-weight:700}
+#panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#pbody{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+#pfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px;font-size:13px;color:var(--mut)}
+#pfoot button{background:#2b3040;border:1px solid var(--a);color:var(--txt);border-radius:6px;padding:7px 16px;font-size:14px;font-weight:700;cursor:pointer}
+#pfoot #next{background:var(--a);color:#222;border-color:var(--a)}
+#pfoot #next:hover:not(:disabled){filter:brightness(1.1)}
+#pfoot button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font-size:11px;padding:3px 8px;border-radius:999px;background:#2b3040;color:var(--mut);border:1px solid var(--line)}
+.chip.on{background:var(--a);color:#222;border-color:var(--a);font-weight:700}
+.chip.skip{text-decoration:line-through;opacity:.4}
+.chip.done{color:var(--c)}
+#panel h3{margin:0;color:var(--a);font-size:17px}
+#panel .desc{color:var(--mut);font-size:13px;margin-bottom:4px}
+.stp{border-left:3px solid var(--line);padding:4px 10px;margin:8px 0;opacity:.6;animation:in .4s}
+.stp.now{opacity:1;border-color:var(--a)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.stp>b{font-size:14px}
+.stp .bd{font-size:13.5px;margin-top:3px}
+.brow{display:flex;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}
+.brow .lab{width:150px;flex:none;font:12px ui-monospace,monospace;color:var(--b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .bar{height:10px;border-radius:5px;background:var(--b);animation:gr .7s both}
+.brow .bar.s{background:var(--c)}.brow .bar.h{background:var(--a)}
+@keyframes gr{from{width:0}}
+.brow .val{font:12px ui-monospace,monospace;color:var(--mut);white-space:nowrap}
+.top .lab{color:var(--a)}
+.chk{font-size:12.5px;margin:3px 0;padding:4px 8px;background:#1b1e27;border-radius:6px}
+.chk .p{color:var(--b);font:12px ui-monospace,monospace}
+mark{background:#f2b13455;color:var(--txt);border-radius:3px;padding:0 2px}
+.w{display:inline-block;background:#12141a;border:1px solid var(--line);border-radius:5px;padding:1px 7px;margin:2px;font:12.5px ui-monospace,monospace}
+.w.x{text-decoration:line-through;color:var(--mut);opacity:.7}
+.quote{background:#12141a;border-radius:8px;padding:8px 12px;margin-top:6px;color:var(--a)}
+.nums{font:13px ui-monospace,monospace;color:var(--c);background:#12141a;border-radius:6px;padding:6px 10px;margin:4px 0}
+pre{background:#12141a;border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;font:12px/1.45 ui-monospace,monospace;margin:6px 0 0;color:#cfd3dd}
+pre .src{color:var(--b)}pre .q{color:var(--a)}pre .ins{color:var(--mut)}
+code{background:#12141a;padding:1px 6px;border-radius:4px;font-size:12.5px}
+table.t{border-collapse:collapse;font-size:12.5px;margin-top:4px;width:100%}
+table.t td,table.t th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+table.t th{color:var(--mut);font-weight:600}
+.cols{display:flex;gap:12px;flex-wrap:wrap}.cols>div{flex:1;min-width:180px}
+svg.map{width:100%;max-width:340px;background:#12141a;border:1px solid var(--line);border-radius:8px;display:block;margin:6px 0}
+svg.map text{fill:#e9e7e1;font-size:3.1px}
+.bad{color:var(--r)}.good{color:var(--c)}.mut{color:var(--mut)}
+@media(max-width:860px){.mcard{flex-wrap:wrap}html,body{height:auto}body{height:auto;overflow:auto}.main{flex-direction:column;flex:none}#chat{width:100%;height:440px}.right{flex:none}#panel{height:520px;flex:none}canvas{width:100%;max-height:none}}
+</style>
+</head>
+<body>
+<h1>RAG against the machine</h1>
+<div class="main">
+  <div id="chat"><div id="chatin">
+    <div class="chead"><i></i>Chat · vLLM Assistant</div>
+    <div id="msgs"></div>
+    <div class="cfoot">
+      <small>Pick a question:</small>
+      <div id="qbs" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div></div>
+  <div class="right">
+    <div class="mcard"><b>Search method</b><div class="seg" id="modes"></div><span id="mdesc" class="mut"></span><div class="ctlr"><button id="auto" class="on">⏵ Auto</button><span class="mut">Speed:</span><span id="spd"></span></div></div>
+    <canvas id="c" width="1440" height="372"></canvas>
+    <div id="panel"><div id="phead"></div><div id="pbody"></div><div id="pfoot"><button id="prev">◀ Back</button><span id="sub"></span><button id="next">Next ▶</button></div></div>
+  </div>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const CHUNKS=[
+ {id:'c1',path:'docs/cache.md',text:'PagedAttention splits the KV cache into blocks to avoid wasting GPU memory.',xy:[70,30]},
+ {id:'c2',path:'docs/install.md',text:'Install vLLM with pip install vllm. Requires Python 3.9 or higher and a GPU with CUDA.',xy:[20,25]},
+ {id:'c3',path:'engine/scheduler.py',text:'The scheduler decides which requests run at each step and groups them into batches.',xy:[55,66]},
+ {id:'c4',path:'docs/quant.md',text:'Quantization shrinks the model size by storing the weights in 4 bits, saving memory.',xy:[78,45]},
+ {id:'c5',path:'docs/server.md',text:'Start the OpenAI-compatible server with vllm serve and call it over HTTP.',xy:[30,48]},
+ {id:'c6',path:'docs/lora.md',text:'LoRA adapters let a single base model serve many fine-tuned variants.',xy:[85,68]}
+];
+const QS=[
+ {q:'How do I install vLLM?',xy:[22,30],ok:'c2',ans:'Install vLLM with "pip install vllm". You need Python 3.9 or higher and a GPU with CUDA.'},
+ {q:'How does vLLM avoid wasting GPU memory?',xy:[72,34],ok:'c1',ans:'It uses PagedAttention: it splits the KV cache into blocks to avoid wasting GPU memory.'},
+ {q:'How do I make the AI smaller and cheaper?',xy:[79,50],ok:'c4',ans:'With quantization: it stores the weights in 4 bits, so the model is smaller and uses less memory.'}
+];
+const STOP=new Set('a an and are as at be by can do does for from how i in is it its my of on or that the to what with'.split(' '));
+const K1=1.2,B=0.75,RRF=100,K=2;
+const words=s=>s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+const tok=s=>words(s).filter(w=>!STOP.has(w));
+const docs=CHUNKS.map(c=>tok(c.text)),N=docs.length,avgdl=docs.reduce((a,d)=>a+d.length,0)/N;
+const ch=id=>CHUNKS.find(c=>c.id===id);
+function bm25(q){
+  const qt=[...new Set(tok(q))],idf={},nn={};
+  qt.forEach(t=>{const n=docs.filter(d=>d.includes(t)).length;nn[t]=n;idf[t]=n?Math.log(1+(N-n+.5)/(n+.5)):0});
+  const all=CHUNKS.map((c,i)=>{let s=0;const hit=[];
+    qt.forEach(t=>{const f=docs[i].filter(w=>w===t).length;if(f){hit.push(t);s+=idf[t]*f*(K1+1)/(f+K1*(1-B+B*docs[i].length/avgdl))}});
+    return {id:c.id,score:s,hit}});
+  return {qt,idf,nn,all:[...all].sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)),rows:all.filter(r=>r.score>0).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id))};
+}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const semantic=xy=>CHUNKS.map(c=>({id:c.id,d:dist(xy,c.xy)})).sort((a,b)=>a.d-b.d);
+function fuse(a,b){const m={};[a,b].forEach(l=>l.forEach((id,i)=>m[id]=(m[id]||0)+1/(RRF+i+1)));
+  return Object.entries(m).map(([id,score])=>({id,score})).sort((x,y)=>y.score-x.score||x.id.localeCompare(y.id));}
+function rng(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const nums=(seed,n)=>{const r=rng(seed);return Array.from({length:n},()=>{const v=(r()-.5).toFixed(2);return v})};
+const MN={lexical:'BM25',semantic:'Embeddings',hybrid:'Hybrid'};
+const ROUTES={hybrid:['desk','bm','em','hy','pt','rb','ot'],lexical:['desk','bm','pt','rb','ot'],semantic:['desk','em','pt','rb','ot']};
+
+/* ---------- estado ---------- */
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=720,H=186;
+let t=0,gt=0,speed=1,active=false,mode='hybrid',J=null,tws=[],typingEl=null,S=null,autoOn=true,autoAt=0;
+const res={};
+const SY=38,SW=88,SH=90,SX=[0,1,2,3,4,5,6].map(i=>10+i*100);
+const mk=(i,col,label,cap)=>({x:SX[i],y:SY,w:SW,h:SH,col,label:(i+1)+' · '+label,cap,busy:false,scr:null,face:'idle',n:i+1});
+const ST={
+ desk:mk(0,'#c99522','MAILBOX','envelopes arrive'),
+ bm:mk(1,'#3f86b3','BM25','searches words'),
+ em:mk(2,'#4aa863','EMBEDDINGS','searches meaning'),
+ hy:mk(3,'#b9852a','MIXER','merges with RRF'),
+ pt:mk(4,'#8a8fa3','PROMPT','builds the prompt'),
+ rb:mk(5,'#7a5fc4','QWEN ROBOT','writes the answer'),
+ ot:mk(6,'#3a7d8c','OUTPUT','sends to chat')
+};
+const KEYS=Object.keys(ST);
+const BELT={x:0,y:144,w:W,h:14};
+const cx=k=>ST[k].x+ST[k].w/2;
+
+/* ---------- game time (speed) ---------- */
+function update(dt){
+  const sd=dt*speed;gt+=sd;
+  if(J&&J.tx!=null){const d=J.tx-J.x,st=190*sd;if(Math.abs(d)<=st){J.x=J.tx;J.tx=null}else J.x+=Math.sign(d)*st}
+  tws=tws.filter(w=>{w.pos+=sd*w.rate;const n=Math.min(w.text.length,w.pos|0);w.el.textContent=w.text.slice(0,n);if(w.scroll)msgs.scrollTop=msgs.scrollHeight;if(n>=w.text.length){w.done&&w.done();return false}return true});
+  if(S){
+    if(!S.delivered&&S.pos>=S.frames.length&&J.x<=-29){S.delivered=true;deliver(S.X)}
+    else if(autoOn&&S.pos>=0&&S.pos<S.frames.length&&gt>=autoAt)showFrame(S.pos+1);
+  }
+}
+function typeInto(el,text,rate,done,scroll,tag){tws.push({el,text,pos:0,rate,done,scroll,tag})}
+
+/* ---------- chat ---------- */
+const msgs=document.getElementById('msgs');
+function bubble(cls,html){const d=document.createElement('div');d.className='m '+cls;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+function renderQ(){
+  document.getElementById('modes').innerHTML=Object.keys(MN).map(k=>`<button class="${k===mode?'on':''}" ${active?'disabled':''} onclick="mode='${k}';renderQ()">${MN[k]}</button>`).join('');
+  document.getElementById('mdesc').textContent={hybrid:'BM25 + Embeddings, merged with RRF.',lexical:'Exact words only.',semantic:'Meaning only (vectors).'}[mode];
+  document.getElementById('qbs').innerHTML=QS.map((x,i)=>`<button class="qb" ${active?'disabled':''} onclick="ask(${i})">${x.q}</button>`).join('');
+}
+
+/* ---------- detail panel ---------- */
+const panel=document.getElementById('panel');
+const DESC={
+ desk:'Receives the request from the chat and decides the route.',
+ bm:'Lexical search: compares the words of the question with those of each chunk.',
+ em:'Semantic search: compares meaning using vectors (embeddings).',
+ hy:'Merges the BM25 and embeddings lists with Reciprocal Rank Fusion.',
+ pt:'Pastes the sources and the question into a single text for the model.',
+ rb:'The Qwen3-0.6B model reads the prompt and writes the answer.',
+ ot:'The API packages the answer and returns it to the chat.'
+};
+const bars=(rows,cls='')=>rows.map((r,i)=>`<div class="brow ${i<K&&r.top!==false?'top':''}"><span class="lab">${r.lab}</span><span class="bar ${cls}" style="width:${Math.max(2,r.w)}%"></span><span class="val">${r.val}</span></div>`).join('');
+const hl=(text,ws)=>text.replace(/[\p{L}\p{N}]+/gu,w=>ws.includes(w.toLowerCase())?`<mark>${w}</mark>`:w);
+const promptText=(ids,q)=>`Answer the question using only the sources. Be short and precise.\n\n${ids.length?ids.map((id,i)=>`Source ${i+1}: ${ch(id).path}\n${ch(id).text}`).join('\n\n'):'(no sources)'}\n\nQuestion: ${q}`;
+
+/* ---------- step definitions per station ---------- */
+function stepsFor(k,X){
+  const Q=QS[X.qi];
+  if(k==='desk')return[
+   {t:'The envelope arrives',scr:['envelope','received'],dur:1.4,html:()=>`The user's question arrives at the factory as a request:<div class="quote">“${Q.q}”</div>`},
+   {t:'The search route is chosen',scr:['route:',MN[X.mode]],dur:1.6,html:()=>({hybrid:'<b>Hybrid</b>: it goes through BM25 <b>and</b> Embeddings, and the mixer merges the two lists.',lexical:'<b>BM25</b>: word search only. Embeddings and mixer are skipped.',semantic:'<b>Embeddings</b>: meaning search only. BM25 and mixer are skipped.'})[X.mode]}
+  ];
+  if(k==='bm'){const L=X.L=bm25(Q.q),mx=Math.max(...Object.values(L.idf),1);
+   const all=words(Q.q);
+   return[
+   {t:'Split the question into words',scr:['words…'],dur:1.7,html:()=>all.map(w=>`<span class="w ${STOP.has(w)?'x':''}">${w}</span>`).join('')+'<div class="mut">Crossed-out words are stop words (the, a, and, how…): they do not help the search and are discarded.</div>'},
+   {t:'Measure how rare each word is (IDF)',scr:['rarity','IDF'],dur:2.2,html:()=>bars(L.qt.map(w=>({lab:w,w:L.idf[w]/mx*100,val:L.nn[w]?`in ${L.nn[w]} of ${N} chunks · ${L.idf[w].toFixed(2)}`:'in no chunk · 0',top:false})))+'<div class="mut">A rare word weighs more than a common one. If it is in no chunk, it adds nothing.</div>'},
+   {t:'Look for those words in each chunk',scr:['searching','chunks'],dur:2.4,html:()=>CHUNKS.map((c,i)=>{const r=L.all.find(z=>z.id===c.id);return `<div class="chk"><span class="p">${c.path}</span> ${r.hit.length?`<b class="good">· match: ${r.hit.join(', ')}</b>`:'<span class="mut">· no matches</span>'}<div>${hl(c.text,r.hit)}</div></div>`}).join('')},
+   {t:'Calculate the score of each chunk',scr:['scores','BM25'],dur:2.2,html:()=>{const mxs=L.all[0].score||1;return bars(L.all.map(r=>({lab:ch(r.id).path,w:r.score/mxs*100,val:r.score.toFixed(2)+' pts',top:r.score>0})))+`<div class="mut">${L.rows.length?'More matching rare words = more points; short chunks weigh slightly more (k1=1.2, b=0.75).':'<span class="bad">No chunk scores any points: BM25 only understands exact words.</span>'}</div>`}},
+   {t:'Save the top 2 in the folder',scr:['folder:',String(Math.min(K,L.rows.length))+' chunks'],dur:1.6,html:()=>{X.lex=L.rows.slice(0,K).map(r=>r.id);return X.lex.length?X.lex.map((id,i)=>`<div class="chk"><b>${i+1}.</b> <span class="p">${ch(id).path}</span></div>`).join(''):'<span class="bad">Empty folder: nothing to pass to the model.</span>'}}
+  ]}
+  if(k==='em'){const S=X.S=semantic(Q.xy),qn=nums(Q.q,8);
+   return[
+   {t:'Turn the question into numbers',scr:['model','MiniLM'],dur:2.2,html:()=>`The <code>all-MiniLM-L6-v2</code> model turns the question into <b>384 numbers</b>:<div class="nums">[ ${qn.join(', ')}, … ]</div><div class="mut">Texts with similar meaning produce similar numbers, even if they share no words.</div>`},
+   {t:'The chunks already have their vector',scr:['vectors','.npy'],dur:2.2,html:()=>'They were computed once at indexing time and saved in <code>vectors.npy</code>:'+CHUNKS.map(c=>`<div class="chk"><span class="p">${c.path}</span> <span style="color:var(--c);font:12px ui-monospace,monospace">[ ${nums(c.id,5).join(', ')}, … ]</span></div>`).join('')},
+   {t:'Measure how close each chunk is',scr:['distance','to vector'],dur:2.8,html:()=>{
+      const near=S.slice(0,K).map(r=>r.id);
+      let svg=`<svg class="map" viewBox="0 0 100 80">`;
+      CHUNKS.forEach(c=>{const on=near.includes(c.id);
+        if(on)svg+=`<line x1="${Q.xy[0]}" y1="${Q.xy[1]}" x2="${c.xy[0]}" y2="${c.xy[1]}" stroke="#7fd18b" stroke-width=".6" stroke-dasharray="1.5 1"/>`;
+        svg+=`<circle cx="${c.xy[0]}" cy="${c.xy[1]}" r="2" fill="${on?'#7fd18b':'#5fa8d3'}"/><text x="${c.xy[0]}" y="${c.xy[1]-3.4}" text-anchor="middle">${c.path.split('/')[1].replace(/\..*/,'')}</text>`});
+      svg+=`<text x="${Q.xy[0]}" y="${Q.xy[1]+1.8}" text-anchor="middle" style="font-size:6px">⭐</text></svg>`;
+      return `<div class="cols"><div>${svg}</div><div>${bars(S.map(r=>({lab:ch(r.id).path,w:Math.max(4,100-r.d*1.5),val:'dist. '+r.d.toFixed(0)})),'s')}<div class="mut">Closer = more similar.</div><div class="mut">⭐ = your question. Simplified 2D map (the real one has 384).</div></div></div>`}},
+   {t:'Save the 2 closest in the folder',scr:['folder:','2 chunks'],dur:1.6,html:()=>{X.sem=S.slice(0,K).map(r=>r.id);return X.sem.map((id,i)=>`<div class="chk"><b>${i+1}.</b> <span class="p">${ch(id).path}</span></div>`).join('')}}
+  ]}
+  if(k==='hy')return[
+   {t:'Receives the two lists',scr:['BM25 ✔','EMB ✔'],dur:1.8,html:()=>`<div class="cols"><div><b>BM25</b>${X.lex.length?X.lex.map((id,i)=>`<div class="chk">${i+1}. <span class="p">${ch(id).path}</span></div>`).join(''):'<div class="chk bad">empty</div>'}</div><div><b>Embeddings</b>${X.sem.map((id,i)=>`<div class="chk">${i+1}. <span class="p">${ch(id).path}</span></div>`).join('')}</div></div>`},
+   {t:'Give points by rank: 1 / (100 + rank)',scr:['RRF','sum'],dur:2.8,html:()=>{
+      const F=X.F=fuse(X.lex,X.sem);
+      const cell=(l,id)=>{const i=l.indexOf(id);return i<0?'<span class="mut">—</span>':`rank ${i+1} → ${(1/(RRF+i+1)).toFixed(4)}`};
+      return `<table class="t"><tr><th>Chunk</th><th>BM25</th><th>Embeddings</th><th>Sum</th></tr>${F.map(r=>`<tr><td><span style="color:var(--b)">${ch(r.id).path}</span></td><td>${cell(X.lex,r.id)}</td><td>${cell(X.sem,r.id)}</td><td><b>${r.score.toFixed(4)}</b></td></tr>`).join('')}</table><div class="mut">A chunk that appears in <b>both</b> lists scores twice and moves up.</div>`}},
+   {t:'Sort and keep the top 2',scr:['folder:','golden'],dur:1.6,html:()=>{X.fin=X.F.slice(0,K).map(r=>r.id);return X.fin.map((id,i)=>`<div class="chk"><b>${i+1}.</b> <span class="p">${ch(id).path}</span> <span class="mut">· ${X.F[i].score.toFixed(4)}</span></div>`).join('')}}
+  ];
+  if(k==='pt')return[
+   {t:'Fixed instructions',scr:['rules','fixed'],dur:1.4,html:()=>`<pre><span class="ins">Answer the question using only the sources. Be short and precise.</span></pre><div class="mut">It tells the model to use <b>only</b> the sources.</div>`},
+   {t:'Paste the sources found',scr:['sources','pasted'],dur:2,html:()=>`<pre><span class="ins">Answer the question using only the sources. Be short and precise.</span>\n\n${X.fin.length?X.fin.map((id,i)=>`<span class="src">Source ${i+1}: ${ch(id).path}</span>\n${ch(id).text}`).join('\n\n'):'<span class="bad">(no sources: the folder arrived empty)</span>'}</pre>`},
+   {t:'Add the user question',scr:['question','added'],dur:1.6,html:()=>{X.prompt=promptText(X.fin,Q.q);X.tokens=Math.round(X.prompt.length/3.6);return `<pre><span class="ins">Answer the question using only the sources. Be short and precise.</span>\n\n${X.fin.length?X.fin.map((id,i)=>`<span class="src">Source ${i+1}: ${ch(id).path}</span>\n${ch(id).text}`).join('\n\n'):'(no sources)'}\n\n<span class="q">Question: ${Q.q}</span></pre>`}},
+   {t:'Count tokens',scr:['≈'+Math.round(promptText(X.fin,Q.q).length/3.6),'tokens'],dur:1.4,html:()=>`The prompt is ≈ <b>${X.tokens}</b> tokens long. The project limit is 3200: if it does not fit, the extra sources are dropped.`}
+  ];
+  if(k==='rb'){
+   X.good=X.fin.includes(Q.ok);
+   X.text=X.good?Q.ans:(X.fin.length?'I cannot find the answer in the sources.':'No valid sources: the answer is empty.');
+   return[
+   {t:'Qwen3-0.6B reads the prompt',scr:['reading','prompt'],face:'think',dur:1.8,html:()=>`The model receives the prompt (≈ ${X.tokens} tokens). It does not "think" out loud (thinking = off) and can only rely on the sources.`},
+   {t:'Writes the answer word by word',scr:['writing','…'],face:'think',dur:Math.max(2,X.text.length/45+.6),html:()=>'<div id="gen" style="padding:8px 12px;border-radius:8px;background:#12141a;min-height:40px"></div><div class="mut">Up to 200 tokens; generation is deterministic (always the same for the same prompt).</div>',run:el=>typeInto(el.querySelector('#gen'),X.text,45)},
+   {t:'Check the sources',scr:[X.good?'✔ source':'✘ source','correct'],face:X.good?'ok':'bad',dur:2,html:()=>X.good?`<span class="good">✅ The correct source (<code>${ch(Q.ok).path}</code>) was in the prompt, so the model gets it right.</span><div class="mut">The project also verifies that each source is unchanged (file hash) before using it.</div>`:`<span class="bad">❌ The correct source (<code>${ch(Q.ok).path}</code>) <b>did not reach</b> the prompt. The model cannot invent what it does not read.</span><div class="mut">The search is to blame, not the model. Try another method.</div>`}
+  ]}
+  if(k==='ot')return[
+   {t:'The API builds the answer',scr:['JSON','ready'],dur:2.2,html:()=>`<pre>{\n  "answer": "${X.text}",\n  "sources": [${X.fin.map(id=>`"${ch(id).path}"`).join(', ')}]\n}</pre><div class="mut">In the project FastAPI serves it (<code>/answer</code>); it also saves the result in the cache.</div>`},
+   {t:'The envelope goes back to the chat',scr:['sending','◀ chat'],dur:1,html:()=>'The frontend receives the JSON and shows the text to the user.'}
+  ];
+}
+
+/* ---------- session: steps you can move forward and back ---------- */
+function buildSession(qi){
+  const X={qi,mode},route=ROUTES[mode],blocks=[];let stack=[{type:'q'}];
+  for(const k of KEYS){
+    if(!route.includes(k))continue;
+    const steps=stepsFor(k,X);steps.forEach(st=>st.h=st.html());
+    const before=stack.slice();let after;
+    if(k==='desk')after=[{type:'q'}];
+    if(k==='bm'){after=[{type:'src',method:'lexical',n:X.lex.length}];if(mode==='lexical')X.fin=X.lex}
+    if(k==='em'){after=[...(mode==='hybrid'?stack:[]),{type:'src',method:'semantic',n:X.sem.length}];if(mode==='semantic')X.fin=X.sem}
+    if(k==='hy')after=[{type:'src',method:'hybrid',n:X.fin.length}];
+    if(k==='pt')after=[{type:'prompt'}];
+    if(k==='rb')after=[{type:'ans',good:X.good}];
+    if(k==='ot')after=[{type:'q'}];
+    stack=after;blocks.push({k,steps,before,after});
+  }
+  const frames=[];blocks.forEach(b=>b.steps.forEach((st,i)=>frames.push({b,i})));
+  return {X,blocks,frames,pos:-1,delivered:false};
+}
+function renderPanel(f,done){
+  const b=f.b,k=b.k,route=ROUTES[S.X.mode],st=b.steps[f.i];
+  document.getElementById('phead').innerHTML=`<h3>Step ${ST[k].n}: ${ST[k].label.split(' · ')[1]}</h3><div class="desc">${DESC[k]}</div>`;
+  const body=document.getElementById('pbody');
+  if(done)body.innerHTML=`<div class="stp now"><b>${S.X.good?'✅':'❌'} Result</b><div class="bd">${S.X.good?'The user received the correct answer.':'The user received a bad answer: the search did not bring the correct source.'} Try the same question with another method and compare.</div></div>`;
+  else{
+    body.innerHTML=`<div class="stp now"><b>${f.i+1}. ${st.t}</b><div class="bd">${st.h}</div></div>`;
+    const gen=body.querySelector('#gen');if(gen){if(st.run)typeInto(gen,S.X.text,45,null,false,'panel');else gen.textContent=S.X.text}
+  }
+  body.scrollTop=0;
+  document.getElementById('sub').textContent=done?`End · ${S.frames.length}/${S.frames.length}`:`Substep ${f.i+1} of ${b.steps.length} · total step ${S.pos+1}/${S.frames.length}`;
+}
+function showFrame(pos){
+  const n=S.frames.length;pos=Math.max(0,Math.min(n,pos));
+  S.pos=pos;tws=tws.filter(w=>w.tag!=='panel');
+  for(const k in ST){const s=ST[k];s.busy=false;s.scr=null;s.face='idle'}
+  if(pos>=n){
+    const f=S.frames[n-1];J.stack=[{type:'q'}];J.tx=-30;
+    renderPanel(f,true);
+  }else{
+    const f=S.frames[pos],b=f.b,st=b.steps[f.i],s=ST[b.k];
+    s.busy=true;s.scr=st.scr;if(st.face)s.face=st.face;
+    J.stack=f.i===b.steps.length-1?b.after:b.before;
+    const travel=Math.abs(cx(b.k)-J.x)/190;J.tx=cx(b.k);
+    autoAt=gt+travel+st.dur;
+    renderPanel(f,false);
+  }
+  updNav();
+}
+function updNav(){
+  const can=!!S,n=S?S.frames.length:0;
+  document.getElementById('prev').disabled=!can||S.pos<=0;
+  document.getElementById('next').disabled=!can||S.pos>=n;
+}
+function nav(d){
+  if(!S)return;
+  if(autoOn){autoOn=false;renderCtl()}
+  if(d>0&&S.pos<S.frames.length)showFrame(S.pos+1);
+  if(d<0&&S.pos>0)showFrame(S.pos-1);
+}
+function deliver(X){
+  typingEl.className='m b '+(X.good?'ok':'no');typingEl.innerHTML='';
+  const sp=document.createElement('span'),fb=document.createElement('span');fb.className='fb';
+  typingEl.appendChild(sp);typingEl.appendChild(fb);
+  const srcs=X.fin.length?'Sources: '+X.fin.map(id=>ch(id).path).join(', ')+' · ':'No sources · ';
+  typeInto(sp,X.text,50,()=>{fb.textContent=srcs+(X.good?'✅ Correct':'❌ The search did not find the correct source')},true);
+  (res[X.qi]=res[X.qi]||{})[X.mode]=X.good?'ok':'no';
+  active=false;renderQ();
+}
+function ask(i){
+  if(active)return;active=true;renderQ();
+  bubble('u',QS[i].q);
+  typingEl=bubble('b','<span class="dots"><i></i><i></i><i></i></span>');
+  S=buildSession(i);
+  J={x:-26,y:BELT.y+7,tx:null,stack:[{type:'q'}]};
+  showFrame(0);
+}
+
+/* ---------- drawing ---------- */
+function text(s,x,y,c='#e9e7e1',f='bold 11px system-ui',a='center'){g.fillStyle=c;g.font=f;g.textAlign=a;g.fillText(s,x,y)}
+function envelope(col='#f4ecd0',seal='#c0392b'){
+  g.fillStyle=col;g.fillRect(-14,-9,28,18);g.strokeStyle='#0005';g.lineWidth=1.5;g.strokeRect(-14,-9,28,18);
+  g.beginPath();g.moveTo(-14,-9);g.lineTo(0,2);g.lineTo(14,-9);g.stroke();
+  g.fillStyle=seal;g.beginPath();g.arc(0,2,3.2,0,7);g.fill();
+}
+function item(it,x,y,sc=1){
+  g.save();g.translate(x,y);g.scale(sc,sc);
+  if(it.type==='ans'){g.fillStyle=it.good?'#7fd18b':'#e0675f';g.fillRect(-14,-10,28,18);g.beginPath();g.moveTo(-6,8);g.lineTo(-10,15);g.lineTo(2,8);g.fill();text('...',0,3,'#12141a','bold 14px system-ui')}
+  else if(it.type==='q')envelope();
+  else if(it.type==='src'){
+    const col={lexical:'#5fa8d3',semantic:'#7fd18b',hybrid:'#f2b134'}[it.method];
+    g.fillStyle=col;g.fillRect(-13,-9,26,18);g.fillRect(-13,-12,12,4);
+    g.strokeStyle=it.n?'#0006':'#e0675f';g.lineWidth=2;g.strokeRect(-13,-9,26,18);
+    text(String(it.n),0,5,'#1b1e27','bold 12px system-ui')}
+  else{g.fillStyle='#f4f1ea';g.fillRect(-10,-12,20,24);g.fillStyle='#8a8fa3';for(let i=0;i<4;i++)g.fillRect(-7,-8+i*5,14,2)}
+  g.restore();
+}
+const IDLE={desk:['waiting','envelope'],bm:['waiting','question'],em:['waiting','question'],hy:['waiting','lists'],ot:['◀ CHAT']};
+function machine(k){
+  const s=ST[k],skip=S&&S.pos<S.frames.length&&!ROUTES[S.X.mode].includes(k);
+  g.fillStyle='#0005';g.fillRect(s.x+4,s.y+5,s.w,s.h);
+  g.fillStyle=s.col;g.fillRect(s.x,s.y,s.w,s.h);
+  g.fillStyle='#0003';g.fillRect(s.x,s.y+s.h-12,s.w,12);
+  g.strokeStyle=s.busy?`rgba(255,255,255,${.5+.5*Math.sin(t*8)})`:'#0008';g.lineWidth=s.busy?4:3;g.strokeRect(s.x,s.y,s.w,s.h);
+  text(s.label,s.x+s.w/2,s.y-17,'#fff','bold 10px system-ui');
+  text(s.cap,s.x+s.w/2,s.y-5,'#9aa1b2','9px system-ui');
+  if(k==='pt'){g.fillStyle='#f4f1ea';g.fillRect(s.x+18,s.y+10,52,52);g.fillStyle='#8a8fa3';for(let i=0;i<5;i++)g.fillRect(s.x+24,s.y+17+i*9,40,2)}
+  else if(k==='rb'){const rx=s.x+s.w/2,ry=s.y+34;
+    g.fillStyle='#d6d0f0';g.fillRect(rx-28,ry-26,56,38);g.fillStyle='#0c1015';g.fillRect(rx-22,ry-20,44,26);
+    const fc={idle:'#7fd18b',think:'#f2b134',ok:'#7fd18b',bad:'#e0675f'}[s.face];g.fillStyle=fc;
+    if(s.busy&&s.face==='think'){const o=Math.floor(t*6)%3;for(let i=0;i<3;i++)g.fillRect(rx-15+i*11,ry-14,6,6*(i===o?1.8:1))}
+    else{g.fillRect(rx-13,ry-14,7,7);g.fillRect(rx+6,ry-14,7,7);g.fillRect(rx-8,s.face==='bad'?ry:ry-4,16,3)}
+    g.fillStyle='#b9b3da';g.fillRect(rx-22,ry+16,44,28)}
+  else{
+    g.fillStyle='#0c1015';g.fillRect(s.x+8,s.y+10,s.w-16,50);
+    const lines=skip?['skipped','—']:(s.scr||IDLE[k]||['']);
+    const col=skip?'#6b7287':(s.busy?'#f2b134':'#7fd18b');
+    lines.forEach((l,i)=>text(l,s.x+s.w/2,s.y+30+i*14,col,'10px ui-monospace,monospace'));
+    if(k==='desk'&&!S){g.save();g.translate(s.x+s.w/2,s.y+74);g.scale(.8,.8);envelope('#cdbf8f');g.restore()}
+  }
+  if(skip){g.fillStyle='#14161c99';g.fillRect(s.x,s.y,s.w,s.h)}
+}
+function draw(){
+  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,H);
+  for(let y=20;y<H;y+=40)for(let x=0;x<W;x+=40){g.fillStyle=(x+y)/40%2?'#34383f':'#30343b';g.fillRect(x,y,40,40)}
+  g.fillStyle='#262a33';g.fillRect(0,0,W,20);g.fillStyle='#2e333e';
+  for(let y=0;y<20;y+=10)for(let x=((y/10)%2)*30;x<W;x+=60)g.fillRect(x,y,56,8);
+  for(let x=0;x<W;x+=24){g.fillStyle=(x/24)%2?'#f2b134':'#14161c';g.fillRect(x,H-8,12,6)}
+  g.fillStyle='#14161c';g.fillRect(BELT.x,BELT.y-3,BELT.w,BELT.h+6);g.fillStyle='#454b5c';g.fillRect(BELT.x,BELT.y,BELT.w,BELT.h);
+  g.fillStyle='#5a6176';const off=S&&S.pos<S.frames.length?(t*40*speed)%24:0;for(let x=-24+off;x<W;x+=24)g.fillRect(x,BELT.y,4,BELT.h);
+  for(const k in ST)machine(k);
+  if(J&&J.x>-24){const n=J.stack.length;J.stack.forEach((it,i)=>item(it,J.x+(i-(n-1)/2)*22,J.y+Math.sin(t*10)*1.2,1))}
+  if(!S||(S.pos>=S.frames.length&&!active)){const p=.55+.45*Math.sin(t*3);g.fillStyle='#000a';g.fillRect(W/2-150,H-46,300,24);text('💤 Waiting for a question from the chat…',W/2,H-29,`rgba(233,231,225,${p})`,'bold 12px system-ui')}
+}
+let last=performance.now();
+(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;t+=dt;update(dt);draw();requestAnimationFrame(loop)})(last);
+
+/* ---------- controls ---------- */
+function renderSpd(){document.getElementById('spd').innerHTML=[[.6,'🐢'],[1,'1×'],[2,'2×']].map(([v,n])=>`<button class="${v===speed?'on':''}" onclick="speed=${v};renderSpd()">${n}</button>`).join(' ')}
+function renderCtl(){const b=document.getElementById('auto');b.classList.toggle('on',autoOn);b.textContent=autoOn?'⏵ Auto: ON':'⏵ Auto'}
+document.getElementById('auto').onclick=()=>{autoOn=!autoOn;if(autoOn&&S)autoAt=gt+.4;renderCtl()};
+document.getElementById('prev').onclick=()=>nav(-1);
+document.getElementById('next').onclick=()=>nav(1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();nav(1)}if(e.key==='ArrowLeft'){e.preventDefault();nav(-1)}});
+renderCtl();updNav();
+renderSpd();
+bubble('b','Hi! 👋 I am the vLLM assistant. Pick a method and a question: your query will travel through the factory automatically.');
+renderQ();
+document.getElementById('phead').innerHTML='<h3>How it works</h3><div class="desc">Pick a question in the chat. It will travel as an envelope along the production line.</div>';
+document.getElementById('pbody').innerHTML='<div class="stp now"><b>Tip</b><div class="bd">Try question 3 with <b>BM25</b>: it shares no words with the answer, so the search fails. Then repeat it with <b>Embeddings</b> or <b>Hybrid</b>.<br><br>Each step has substeps: use <b>Back</b> and <b>Next</b> (or the keyboard arrows) to go through them at your own pace, or leave <b>Auto</b> mode on.</div></div>';
+</script>
+</body>
+</html>

@@ -16,6 +16,9 @@ debug:
 server:
 	uv run python -m src.api.server $(if $(PORT),--port $(PORT),)
 
+kill:
+	lsof -nP -t -iTCP:$(PORT) -sTCP:LISTEN | xargs kill
+
 docker:
 	curl -fsSL https://get.docker.com/rootless | sh
 

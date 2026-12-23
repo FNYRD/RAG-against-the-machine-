@@ -2,6 +2,9 @@ core_projects_files/
 tempCodeRunnerFile.py
 __pycache__
 data/
+.venv
+.vscode
+.github
 demos/
 logs/
 .DS_Store
@@ -9,5 +12,7 @@ logs/
 .mypy_cache
 .pytest_cache
 .vscode
+.flake8
+.python-version
 frontend/node_modules/
 frontend/dist/
