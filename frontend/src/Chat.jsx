@@ -14,11 +14,31 @@ function Loading() {
     )
 }
 
-function Bubble({ text, sources }) {
+function Bubble({ text, sources, sent, onGrow, onDone }) {
     const files = sources && [...new Set(sources.map((source) => source.file_path))]
+    const [numberChar, setNumberChar] = useState(0)
+
+    useEffect (() => {
+        if (numberChar === text.length){
+            onDone()
+        }
+    }, [numberChar])
+
+    useEffect (() => {
+        if (numberChar === text.length){
+            return
+        }
+        const timer = setTimeout(() => setNumberChar(numberChar + 1), 20)
+        return () => clearTimeout(timer)
+    }, [numberChar, text])
+
+    useEffect (() => {
+        onGrow()      
+    }, [numberChar])
+
     return (
-        <div className="bubble message">
-            <p>{text}</p>
+        <div className={sent ? "bubble message sent" : "bubble message received"}>
+            <p>{text.slice(0, numberChar)}</p>
             {files && (
                 <details>
                     <summary>sources</summary>
@@ -62,10 +82,15 @@ function Chat() {
     const [k, setK] = useState("5")
     const [method, setMethod] = useState("lexical")
     const [waiting, setWaiting] = useState(false)
+    const [doneCount, setDoneCount] = useState(0)
     const list = useRef(null)
 
+    function scrollDown() {
+        list.current.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" })
+    }
+
     useEffect(() => {
-        list.current.scrollTop = list.current.scrollHeight
+        scrollDown()
     }, [messages, waiting])
 
     function addMessages(added) {
@@ -91,7 +116,7 @@ function Chat() {
             alert(K_MESSAGE)
             return
         }
-        addMessages([{ text: textQuery }])
+        addMessages([{ text: textQuery, sent: true }])
         setTextQuery("")
         send(`${route}?${new URLSearchParams({ query: textQuery, k, method })}`, toMessages)
     }
@@ -118,7 +143,7 @@ function Chat() {
                 </div>
             </header>
             <div className="messages" ref={list}>
-                {messages.map((message, index) => <Bubble key={index} {...message} />)}
+                {messages.slice(0, doneCount + 1).map((message, index) => <Bubble key={index} {...message} onGrow={scrollDown} onDone={() => setDoneCount(index + 1)} />)}
                 {waiting && <Loading />}
             </div>
             <div className="composer">

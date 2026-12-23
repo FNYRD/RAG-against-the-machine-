@@ -3,6 +3,7 @@ tempCodeRunnerFile.py
 __pycache__
 data/
 demos/
+logs/
 .DS_Store
 .claude
 .mypy_cache

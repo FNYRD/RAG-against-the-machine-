@@ -83,19 +83,7 @@ body {
 
 .skip:hover {
     border-color: var(--border-hover);
-    background: rgba(255, 255, 255, 0.08);}
-
-.bubble::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    padding: 1px;
-    border-radius: inherit;
-    background: conic-gradient(from var(--angle), transparent 0 75%, var(--text) 100%);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    animation: beam 3s linear infinite;
-    pointer-events: none;
+    background: rgba(255, 255, 255, 0.08);
 }
 
 @keyframes beam {
@@ -106,7 +94,7 @@ body {
 
 .bubble {
     position: relative;
-    padding: 12px 16px;
+    padding: 6px 10px;
     background: rgba(0, 0, 0, 0.4);
     color: #ffffff;
     border: 1px solid var(--border);
@@ -146,6 +134,9 @@ body {
 
 .message {
     overflow-wrap: anywhere;
+    width: fit-content;
+    font-size: 12px;
+    max-width: 80%;
 }
 
 .message p {
@@ -154,8 +145,8 @@ body {
 }
 
 .message summary {
-    min-height: 44px;
-    padding-top: 14px;
+    min-height: 38px;
+    padding-top: 10px;
     color: var(--text-secondary);
     cursor: pointer;
 }
@@ -166,13 +157,27 @@ body {
     color: var(--text-secondary);
 }
 
+.chat::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--angle), transparent 0 75%, var(--text) 100%);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: beam 3s linear infinite;
+    pointer-events: none;
+}
+
 .chat {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 16px;
     width: 70vw;
     min-width: min(100%, 360px);
-    height: 70vh;
+    height: 85vh;
     padding: 16px;
     background: rgba(0, 0, 0, 0.4);
     border: 1px solid var(--border);
@@ -193,6 +198,8 @@ body {
 .chat-top {
     justify-content: space-between;
     flex-wrap: wrap;
+    border-bottom: 2px solid var(--text-secondary);
+    padding-bottom: 12px;
 }
 
 .methods {
@@ -228,7 +235,7 @@ body {
 
 .field,
 .control {
-    min-height: 44px;
+    min-height: 39px;
     padding: 0 12px;
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -242,8 +249,8 @@ body {
 }
 
 .control {
-    font-family: var(--font-title);
-    font-weight: 600;
+    font-family: var(--font-text);
+    font-weight: 400;
     cursor: pointer;
     transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -256,4 +263,12 @@ body {
 .control.chosen {
     background: var(--text);
     color: var(--bg);
+}
+
+.sent {
+    align-self: flex-start;
+}
+
+.received {
+    align-self: flex-end
 }

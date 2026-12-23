@@ -16,6 +16,9 @@ debug:
 server:
 	uv run python -m src.api.server $(if $(PORT),--port $(PORT),)
 
+docker:
+	curl -fsSL https://get.docker.com/rootless | sh
+
 clean:
 	find . -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache -o -path ./logs \) -not -path "./.venv/*" -prune -exec rm -rf {} +
 
